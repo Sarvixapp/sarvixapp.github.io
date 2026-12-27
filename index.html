@@ -3083,7 +3083,7 @@ function tickFor(m, chatDoc) {
   return tickIcon(1, false);
 }
 function msgTime(m) {
-  const ms = m.at ? tm(m.at) : m.t;
+  const ms = /^call\//.test(m.mime || '') && Number(m.lat) > 0 ? Number(m.lat) : m.at ? tm(m.at) : m.t;   // calls show when they started
   if (!ms) return '';
   const d = new Date(ms), hm = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
   return '<small class="mtime">' + hm + '</small>';
@@ -3132,6 +3132,7 @@ function renderMsgs() {
     if (el._body !== body) { el._body = body; el.innerHTML = '<div class="btxt">' + body + '</div><div class="mmeta"></div>'; }
     el.lastChild.innerHTML = msgTime(x) + (x.deleted ? '' : tickFor(x, chatDoc));
     const lb = el.querySelector('[data-load]'); if (lb) lb.onclick = function () { delete MEDIA['x' + x.fid]; loadMedia(x, chatId); };
+    const cb = el.querySelector('[data-call]'); if (cb) cb.onclick = function () { window.fbCall(cb.dataset.call === '1'); };
     put(el);
     if (x.kind === 'image' && !x.deleted && MEDIA[x.fid] === undefined && !MEDIA['x' + x.fid]) setTimeout(function () { if (cur && cur.id === chatId) loadMedia(x, chatId); }, 0);
   });
@@ -3249,6 +3250,13 @@ async function loadMedia(m, chatId) {
 function msgBody(m) {
   if (m.deleted) return '<span class="mdel">🚫 ' + esc(t('wasDeleted')) + '</span>';
   const k = m.kind, text = '<span>' + esc(m.text) + '</span>';
+  if (m.mime === 'call/audio' || m.mime === 'call/video') {
+    const vid = m.mime === 'call/video', w = CALLTXT[L()] || CALLTXT.en, sec = Math.max(0, Math.floor(Number(m.size) || 0));
+    const out = me && m.from === me.uid, missed = !sec && !out;
+    return '<button type="button" class="matt" data-call="' + (vid ? 1 : 0) + '"' + (missed ? ' style="color:#e5484d"' : '') + '>' +
+      (vid ? '🎬 ' : '📞 ') + (out ? '↗ ' : '↙ ') + esc(missed ? (vid ? w.md : w.mv) : (vid ? w.d : w.v)) +
+      '<small>' + (sec ? '⏱ ' + callDur(sec) : out ? esc(w.no) : '') + '</small></button>';
+  }
   if (k === 'location') {
     const la = Number(m.lat), ln = Number(m.lng);
     return isFinite(la) && isFinite(ln) ? '<a class="matt" target="_blank" rel="noopener" href="https://maps.google.com/?q=' + la + ',' + ln + '">📍 ' + esc(t('aLoc')) + '<small>' + esc(t('openMap')) + '</small></a>' : text;
@@ -3446,6 +3454,7 @@ function callUi(state, text) {
 function endCall(note, keepDoc) {
   const c = call; if (!c) return;
   call = null;
+  logCall(c);
   clearTimeout(c.timer); if (c.unsub) c.unsub();
   if (c.pc) c.pc.close();
   if (c.stream) c.stream.getTracks().forEach(function (x) { x.stop(); });
@@ -3454,6 +3463,24 @@ function endCall(note, keepDoc) {
   callUi(null);
   if (c.ref && !keepDoc) updateDoc(c.ref, { state: 'ended' }).catch(function () {});
   if (note) alert(note);
+}
+/* like WhatsApp: the caller's phone writes one line in the chat when the call is over.
+   Uses only fields the published rules already allow: mime = kind of call, size = seconds talked, lat = when it started. */
+function callDur(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60;
+  return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + x).slice(-2);
+}
+const CALLTXT = {
+  en: { v: 'Voice call', d: 'Video call', mv: 'Missed voice call', md: 'Missed video call', no: 'No answer' },
+  gu: { v: 'વોઇસ કૉલ', d: 'વીડિયો કૉલ', mv: 'મિસ્ડ વોઇસ કૉલ', md: 'મિસ્ડ વીડિયો કૉલ', no: 'જવાબ ન મળ્યો' },
+  hi: { v: 'वॉइस कॉल', d: 'वीडियो कॉल', mv: 'मिस्ड वॉइस कॉल', md: 'मिस्ड वीडियो कॉल', no: 'जवाब नहीं मिला' }
+};
+function logCall(c) {
+  if (!c.log || !c.ref || !me) return;
+  const l = c.log, w = CALLTXT[L()] || CALLTXT.en;
+  const sec = c.connAt ? Math.max(1, Math.round((Date.now() - c.connAt) / 1000)) : 0;
+  postMsg(l.chatId, l.to, l.name, { text: (c.video ? '🎬 ' + w.d : '📞 ' + w.v) + ' · ' + (sec ? callDur(sec) : w.no),
+    mime: c.video ? 'call/video' : 'call/audio', size: sec, lat: l.at }).catch(function (e) { console.log(e); });
 }
 async function openMedia(c) {
   const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: c.video ? { facingMode: 'user' } : false });
@@ -3466,7 +3493,7 @@ function makePeer(c) {
   pc.ontrack = function (e) { $('remoteV').srcObject = e.streams[0]; };
   pc.onconnectionstatechange = function () {
     if (call !== c) return;
-    if (pc.connectionState === 'connected') { clearTimeout(c.timer); $('callState').textContent = t('callOn'); }
+    if (pc.connectionState === 'connected') { clearTimeout(c.timer); c.connAt = c.connAt || Date.now(); $('callState').textContent = t('callOn'); }
     if (pc.connectionState === 'failed') endCall(t('callFail'));
   };
   return pc;
@@ -3492,7 +3519,8 @@ window.fbCall = async function (video) {
     const ref = doc(collection(db, 'calls'));
     await setDoc(ref, { from: me.uid, to: to, chatId: chatId, fromName: myName(), video: c.video, offer: pc.localDescription.sdp, state: 'ringing', at: serverTimestamp() });
     c.ref = ref;
-    if (call !== c) { updateDoc(ref, { state: 'ended' }).catch(function () {}); return; }
+    c.log = { chatId: chatId, to: to, name: c.name, at: Date.now() };
+    if (call !== c) { updateDoc(ref, { state: 'ended' }).catch(function () {}); logCall(c); return; }
     c.timer = setTimeout(function () { if (call === c) endCall(t('noAnswer')); }, 45000);
     c.unsub = onSnapshot(ref, function (s) {
       const d = s.data(); if (call !== c || !d) return;

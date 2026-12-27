@@ -1960,6 +1960,7 @@ window.fbAuthSubmit = async function () {
       const u = (await createUserWithEmailAndPassword(auth, nickEmail(nick), pass)).user;
       await updateProfile(u, { displayName: name });
       await setDoc(doc(db, 'users', u.uid), { uid: u.uid, name: name, nameLower: name.toLowerCase(), photo: '' }, { merge: true });
+      me = u; myProfile = {};   /* claimNick needs the new user */
       const err = await claimNick(nick);
       if (err === 'nickTaken') {   /* held by an older Google account */
         await deleteDoc(doc(db, 'users', u.uid)); await deleteUser(u);
@@ -1997,6 +1998,9 @@ onAuthStateChanged(auth, function (u) {
 
 function loadMe(u) {
   me = u; adultOk = undefined; myAdult = false; myProfile = {};
+  /* listen for calls only once the user is known (also right after a new sign-up) */
+  if (u) listenCalls();
+  else { if (unsubRing) { unsubRing(); unsubRing = null; } endCall('', true); }
   $('nickBg').style.display = 'none';
   if (u) {
     const name = u.displayName || 'User';
@@ -2151,7 +2155,7 @@ let notiSeen = null;
 function notiShow(title, body, tag) {
   if (!document.hidden || !window.Notification || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
   navigator.serviceWorker.ready.then(function (r) {
-    r.showNotification(title, { body: body, tag: tag, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', vibrate: [200, 100, 200] });
+    r.showNotification(title, { body: body, tag: tag, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', requireInteraction: tag === 'call', vibrate: tag === 'call' ? [600, 300, 600, 300, 600, 300, 600] : [200, 100, 200] });
   }).catch(function () {});
 }
 function notiCheck(fromCache) {
@@ -3393,7 +3397,45 @@ window.fbVoice = async function () {
 /* ---- Audio / video calls (WebRTC, phone to phone; Firestore only carries the invitation) ---- */
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 let call = null, unsubRing = null;
+/* ---- ringtone for the person being called, ringing tone for the caller ---- */
+let ringCtx = null, ringTm = null, ringKind = '';
+function ringUnlock() {
+  try {
+    if (!ringCtx) ringCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ringCtx.state !== 'running') ringCtx.resume().catch(function () {});
+  } catch (e) {}
+}
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, ringUnlock, true); });
+function ringTone(freq, at, len, vol) {
+  const o = ringCtx.createOscillator(), g = ringCtx.createGain(), s = ringCtx.currentTime + at;
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + 0.03);
+  g.gain.setValueAtTime(vol, s + len - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+  o.connect(g); g.connect(ringCtx.destination); o.start(s); o.stop(s + len + 0.02);
+}
+function ringPlay() {
+  ringUnlock();
+  if (ringKind === 'in') { try { if (navigator.vibrate) navigator.vibrate([600, 300, 600, 300, 600]); } catch (e) {} }
+  if (!ringCtx || ringCtx.state !== 'running') return;   // the phone allows sound only after one touch
+  if (ringKind === 'in') [659, 880, 1109, 880, 659, 880, 1109, 1319].forEach(function (f, i) { ringTone(f, i * 0.22, 0.2, 0.5); });
+  else [440, 480].forEach(function (f) { ringTone(f, 0, 0.4, 0.12); ringTone(f, 0.6, 0.4, 0.12); });
+}
+function ringStart(kind) {
+  if (ringKind === kind) return;
+  ringStop(); ringKind = kind; ringPlay(); ringTm = setInterval(ringPlay, 3000);
+}
+function ringStop() {
+  if (!ringKind) return;
+  const was = ringKind; ringKind = ''; clearInterval(ringTm);
+  if (ringCtx) { ringCtx.close().catch(function () {}); ringCtx = null; ringUnlock(); }   // cuts the sound at once
+  if (was === 'in') {
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+    if (navigator.serviceWorker) navigator.serviceWorker.ready.then(function (r) { return r.getNotifications({ tag: 'call' }); })
+      .then(function (l) { l.forEach(function (n) { n.close(); }); }).catch(function () {});
+  }
+}
 function callUi(state, text) {
+  if (state === 'incoming') ringStart('in'); else if (state === 'out') ringStart('out'); else ringStop();
   $('callScr').style.display = state ? 'flex' : 'none';
   if (!state) return;
   $('callName').textContent = call.name; $('callState').textContent = text;
@@ -3456,7 +3498,7 @@ window.fbCall = async function (video) {
       const d = s.data(); if (call !== c || !d) return;
       if (d.state === 'ended') { endCall(t('callEnded'), true); return; }
       if (d.answer && !pc.currentRemoteDescription) {
-        clearTimeout(c.timer); $('callState').textContent = t('connecting');
+        clearTimeout(c.timer); ringStop(); $('callState').textContent = t('connecting');
         c.timer = setTimeout(function () { if (call === c) endCall(t('callFail')); }, 25000);
         pc.setRemoteDescription({ type: 'answer', sdp: d.answer }).catch(function () { endCall(t('callFail')); });
       }
@@ -3510,15 +3552,10 @@ function listenCalls() {
       call = c;
       callUi('incoming', t(c.video ? 'inVideo' : 'inAudio'));
       notiShow(c.name, t(c.video ? 'inVideo' : 'inAudio'), 'call');
-      try { if (navigator.vibrate) navigator.vibrate([500, 300, 500, 300, 500]); } catch (e) {}
       c.timer = setTimeout(function () { if (call === c) endCall('', true); }, 45000);
     });
   }, function (e) { console.log(e); unsubRing = null; });
 }
-onAuthStateChanged(auth, function (u) {
-  if (u) listenCalls();
-  else { if (unsubRing) { unsubRing(); unsubRing = null; } endCall('', true); }
-});
 
 window.fbRender();
 </script>

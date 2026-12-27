@@ -1,6 +1,6 @@
 {
-  "name": "Vibequro",
-  "short_name": "Vibequro",
+  "name": "SparkHub",
+  "short_name": "SparkHub",
   "description": "A mood-based social app",
   "start_url": "./",
   "scope": "./",

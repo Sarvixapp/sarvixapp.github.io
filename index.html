@@ -1799,21 +1799,15 @@ function fitHello() {
   h.textContent = h.dataset.full;
   if (!h.clientWidth) return;   // home is hidden; the observer runs this again when it shows
   let size = 17;
-  while (!fits() && size > 15) h.style.fontSize = (--size) + 'px';
-  if (fits() || !h.dataset.name) return;
-  h.textContent = h.dataset.name;   // still too long: show only the name
-  h.style.fontSize = '';
-  size = 17;
   while (!fits() && size > 11) h.style.fontSize = (--size) + 'px';
 }
 if (window.ResizeObserver) new ResizeObserver(fitHello).observe(document.getElementById('hello'));
 if (document.fonts) document.fonts.ready.then(fitHello);
 
 function setHello() {
-  var st = loadSettings(), n = st.name || (window.__myName || '').split(' ')[0];
+  var st = loadSettings(), n = (st.name || window.__myFull || '').trim().split(/[\s_.]+/)[0];   // first name only
   const h = document.getElementById('hello');
   h.dataset.full = n ? t('helloName').replace('{n}', n) : t('hello');
-  h.dataset.name = n || '';
   fitHello();
 }
 function applyAll() {
@@ -2035,7 +2029,7 @@ function loadMe(u) {
       myProfile = Object.assign({}, dd, base);
       myAdult = dd.adult === true;
       adultOk = !AGE_RULES || dd.ageOk === true || dd.adult === true;
-      window.__myName = myName(); if (window.setHello) setHello();
+      window.__myName = myName(); window.__myFull = fullName(); if (window.setHello) setHello();
       window.fbRender();
       /* sign-up was cut off before the nickname was saved: save the login nickname now */
       if (!myProfile.username && hasPassword() && u.email.endsWith(NICK_DOMAIN)) claimNick(u.email.slice(0, -NICK_DOMAIN.length)); else askNick();
@@ -2046,7 +2040,7 @@ function loadMe(u) {
     [unsubChats, unsubMsgs, unsubBlocked].forEach(function (f) { if (f) f(); });
     unsubChats = unsubMsgs = unsubBlocked = null;
     chats = []; blocked = {}; cur = null; serverMsgs = []; localMsgs = [];
-    window.__myName = ''; if (window.setHello) setHello();
+    window.__myName = ''; window.__myFull = ''; if (window.setHello) setHello();
     if (window.show) show('home');
   }
   window.fbRender();
@@ -2454,7 +2448,7 @@ function seenGet() {
 function seenSet(id) { const m = seenGet(); m[id] = Date.now(); try { localStorage.setItem('seenStories', JSON.stringify(m)); } catch (e) {} }
 function allSeen(uid) { const m = seenGet(), l = stories.filter(function (x) { return x.uid === uid; }); return l.length > 0 && l.every(function (x) { return m[x.id]; }); }
 function renderMine() {
-  window.__myName = me ? myName() : ''; if (window.setHello) setHello();
+  window.__myName = me ? myName() : ''; window.__myFull = me ? fullName() : ''; if (window.setHello) setHello();
   const el = $('myStory'); if (!el) return;
   const has = !!(me && stories.some(function (x) { return x.uid === me.uid; }));
   el.className = 'st add' + (has ? ' has' : '') + (has && allSeen(me.uid) ? ' seen' : '');
@@ -2930,7 +2924,7 @@ window.fbPfSave = async function () {
   const bio = $('pfBio').value.trim().slice(0, 200);
   try {
     await setDoc(doc(db, 'users', me.uid), { name: name, nameLower: name.toLowerCase(), bio: bio, profileDone: true }, { merge: true });
-    myProfile.name = name; myProfile.bio = bio; myProfile.profileDone = true; delete userCache[me.uid]; renderMine();
+    myProfile.name = name; myProfile.bio = bio; myProfile.profileDone = true; delete userCache[me.uid]; renderMine(); window.__myFull = fullName(); if (window.setHello) setHello();
     $('pfHName').textContent = myName(); $('pfHFull').textContent = myProfile.username ? name : ''; $('pfHBio').textContent = bio;
     $('pfOwn').style.display = 'none'; $('pfEditTop').style.display = 'block';
   } catch (e) { alert(t('postFail')); }

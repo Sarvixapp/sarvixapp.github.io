@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.sarvixapp.twa",
+        "sha256_cert_fingerprints": ["DF:2B:52:85:86:FD:C1:7B:97:5F:47:92:39:00:A7:78:8B:63:63:8C:3B:E0:4D:BF:2D:4F:A3:6B:B8:18:F5:17"]
+      }
+    }]

@@ -653,7 +653,10 @@
   .gstab td { text-align: center; padding: 10px 4px; border-top: 1px solid var(--pr-line); font-size: 17px; font-weight: 700; }
   .gstab th:first-child, .gstab td:first-child { text-align: left; }
   .gstab td:first-child { font-size: 14px; font-weight: 600; }
-  .gstab small { display: block; font-size: 10px; font-weight: 400; opacity: .6; }
+  .gstab th:last-child, .gstab td:last-child { text-align: right; }
+  .gspc { min-width: 72px; min-height: 36px; border: 0; border-radius: 14px; background: var(--ac-soft); color: var(--ac-ink); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  body.dark .gspc { background: rgba(255,255,255,.1); color: #eceaff; }
+  .gstab .gsmore td { border-top: 0; padding: 0 4px 10px; text-align: right; font-size: 13px; font-weight: 400; }
   .gsrow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--pr-line); }
   .gsrow span { width: 26px; text-align: center; }
   .gsrow b { font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -3907,9 +3910,9 @@ function exTab(x) {
 var G = { name: '', st: null };
 
 /* ---- Scoreboard (starts again every Monday) and best-time records, kept on this phone ---- */
-Object.assign(T.en, { gsWeek: 'This week’s score', gsReset: 'Starts again every Monday.', gsGame: 'Game', gsPlayed: 'Played', gsWon: 'Won', gsDone: 'Completed', gsBest: 'Best times', gsNone: 'No record yet. Finish a game to set one.', gsNew: '🏅 New record!', gsTime: 'Time' });
-Object.assign(T.gu, { gsWeek: 'આ અઠવાડિયાનો સ્કોર', gsReset: 'દર સોમવારે નવેસરથી શરૂ થાય.', gsGame: 'ગેમ', gsPlayed: 'રમ્યા', gsWon: 'જીત્યા', gsDone: 'પૂરી કરી', gsBest: 'સૌથી ઓછો સમય', gsNone: 'હજી કોઈ રેકોર્ડ નથી. એક ગેમ પૂરી કરો.', gsNew: '🏅 નવો રેકોર્ડ!', gsTime: 'સમય' });
-Object.assign(T.hi, { gsWeek: 'इस हफ़्ते का स्कोर', gsReset: 'हर सोमवार को नए सिरे से शुरू।', gsGame: 'गेम', gsPlayed: 'खेले', gsWon: 'जीते', gsDone: 'पूरे किए', gsBest: 'सबसे कम समय', gsNone: 'अभी कोई रिकॉर्ड नहीं। एक गेम पूरा करें।', gsNew: '🏅 नया रिकॉर्ड!', gsTime: 'समय' });
+Object.assign(T.en, { gsWeek: 'This week’s score', gsReset: 'Starts again every Monday.', gsGame: 'Game', gsPlayed: 'Played', gsWon: 'Won', gsRate: 'Win %', gsDone: 'Completed', gsBest: 'Best times', gsNone: 'No record yet. Finish a game to set one.', gsNew: '🏅 New record!', gsTime: 'Time' });
+Object.assign(T.gu, { gsWeek: 'આ અઠવાડિયાનો સ્કોર', gsReset: 'દર સોમવારે નવેસરથી શરૂ થાય.', gsGame: 'ગેમ', gsPlayed: 'રમ્યા', gsWon: 'જીત્યા', gsRate: 'જીત %', gsDone: 'પૂરી કરી', gsBest: 'સૌથી ઓછો સમય', gsNone: 'હજી કોઈ રેકોર્ડ નથી. એક ગેમ પૂરી કરો.', gsNew: '🏅 નવો રેકોર્ડ!', gsTime: 'સમય' });
+Object.assign(T.hi, { gsWeek: 'इस हफ़्ते का स्कोर', gsReset: 'हर सोमवार को नए सिरे से शुरू।', gsGame: 'गेम', gsPlayed: 'खेले', gsWon: 'जीते', gsRate: 'जीत %', gsDone: 'पूरे किए', gsBest: 'सबसे कम समय', gsNone: 'अभी कोई रिकॉर्ड नहीं। एक गेम पूरा करें।', gsNew: '🏅 नया रिकॉर्ड!', gsTime: 'समय' });
 Object.assign(T.en, { wnTitle: '🏅 Winner list', wnOpen: '🏅 Winner list', wnAll: 'All games', wnPick: 'Choose a game', wnEver: 'All time', wnNone: 'No winners yet. Win a game to be the first.', wnLoad: 'Loading…', wnRules: 'The winner list is not switched on yet.', wnWins: 'wins' });
 Object.assign(T.gu, { wnTitle: '🏅 વિનર લિસ્ટ', wnOpen: '🏅 વિનર લિસ્ટ', wnAll: 'બધી ગેમ', wnPick: 'ગેમ પસંદ કરો', wnEver: 'અત્યાર સુધીનું', wnNone: 'હજી કોઈ વિનર નથી. ગેમ જીતીને પહેલા બનો.', wnLoad: 'લોડ થાય છે…', wnRules: 'વિનર લિસ્ટ હજી ચાલુ કર્યું નથી.', wnWins: 'જીત' });
 Object.assign(T.hi, { wnTitle: '🏅 विनर लिस्ट', wnOpen: '🏅 विनर लिस्ट', wnAll: 'सभी गेम', wnPick: 'गेम चुनें', wnEver: 'अब तक का', wnNone: 'अभी कोई विनर नहीं। गेम जीतकर पहले बनें।', wnLoad: 'लोड हो रहा है…', wnRules: 'विनर लिस्ट अभी चालू नहीं हुई है।', wnWins: 'जीत' });
@@ -3933,11 +3936,14 @@ function gsRecord(ms) {
   gsSave(x); return isNew;
 }
 function gsFmt(ms) { var s = Math.floor(ms / 100) / 10, m = Math.floor(s / 60), r = (s - m * 60).toFixed(1); return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; }
+var GSOPEN = {};   // games whose played / won numbers are being shown
+function gsToggle(n) { GSOPEN[n] = !GSOPEN[n]; gsDraw(); }
 function gsTable(x, names) {
-  var h = '<table class="gstab"><tr><th>' + t('gsGame') + '</th><th>' + t('gsPlayed') + '</th><th>' + t('gsWon') + '</th></tr>';
+  var h = '<table class="gstab"><tr><th>' + t('gsGame') + '</th><th>' + t('gsRate') + '</th></tr>';
   names.forEach(function (n) {
     var c = x.n[n] || { p: 0, w: 0 };
-    h += '<tr><td>' + GNAMES[n][0] + ' ' + t(GNAMES[n][1]) + '</td><td>' + c.p + '</td><td>' + c.w + (n === 'mem' ? '<small>' + t('gsDone') + '</small>' : '') + '</td></tr>';
+    h += '<tr><td>' + GNAMES[n][0] + ' ' + t(GNAMES[n][1]) + '</td><td><button type="button" class="gspc" aria-expanded="' + !!GSOPEN[n] + '" onclick="gsToggle(\'' + n + '\')">' + (c.p ? Math.round(c.w * 100 / c.p) + '%' : '—') + '</button></td></tr>';
+    if (GSOPEN[n]) h += '<tr class="gsmore"><td colspan="2">' + t('gsPlayed') + ': <b>' + c.p + '</b> · ' + t(n === 'mem' ? 'gsDone' : 'gsWon') + ': <b>' + c.w + '</b></td></tr>';
   });
   return h + '</table>';
 }

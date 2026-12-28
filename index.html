@@ -114,7 +114,7 @@
   .heroCard .robot { position: absolute; left: 0; bottom: 0; height: 106px; width: auto; max-width: 96px; -webkit-mask-image: linear-gradient(90deg,#000 62%,transparent), linear-gradient(180deg,transparent,#000 22%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg,#000 62%,transparent), linear-gradient(180deg,transparent,#000 22%); mask-composite: intersect; }
   .heroCard .ht { min-width: 0; }
   .heroCard b { font-size: 17px; word-break: break-word; display: block; color: var(--ac-head); }
-  .heroCard #hello { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .heroCard #hello { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 22px; }
   .heroCard p { margin: 1px 0 6px; font-size: 12.5px; color: var(--ac-text2); line-height: 1.3; }
   .heroBtn { border: 0; background: linear-gradient(90deg, var(--ac-deep), var(--ac)); color: #fff; font-size: 14px; font-weight: 700; padding: 7px 14px; border-radius: 20px; cursor: pointer; box-shadow: 0 5px 10px rgba(61,31,208,.35); }
   .moodcard { width: 92px; flex: none; border: 0; border-radius: 24px; background: linear-gradient(180deg, var(--ac-m1), var(--ac-m2)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ac-text2); font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 6px 16px rgba(109,74,255,.12); }
@@ -1790,9 +1790,31 @@ function wavesStop() { if (WV.raf) cancelAnimationFrame(WV.raf); WV.raf = 0; }
 document.addEventListener('visibilitychange', function () { if (document.hidden) wavesStop(); else if (document.body.classList.contains('th-motion')) wavesStart(); });
 
 /* ---------- Apply language and settings ---------- */
+/* long names: keep the greeting on one line without making the AI card taller */
+function fitHello() {
+  const h = document.getElementById('hello');
+  if (!h.dataset.full) return;
+  const fits = function () { return h.scrollWidth <= h.clientWidth; };
+  h.style.fontSize = '';
+  h.textContent = h.dataset.full;
+  if (!h.clientWidth) return;   // home is hidden; the observer runs this again when it shows
+  let size = 17;
+  while (!fits() && size > 15) h.style.fontSize = (--size) + 'px';
+  if (fits() || !h.dataset.name) return;
+  h.textContent = h.dataset.name;   // still too long: show only the name
+  h.style.fontSize = '';
+  size = 17;
+  while (!fits() && size > 11) h.style.fontSize = (--size) + 'px';
+}
+if (window.ResizeObserver) new ResizeObserver(fitHello).observe(document.getElementById('hello'));
+if (document.fonts) document.fonts.ready.then(fitHello);
+
 function setHello() {
   var st = loadSettings(), n = st.name || (window.__myName || '').split(' ')[0];
-  document.getElementById('hello').textContent = n ? t('helloName').replace('{n}', n) : t('hello');
+  const h = document.getElementById('hello');
+  h.dataset.full = n ? t('helloName').replace('{n}', n) : t('hello');
+  h.dataset.name = n || '';
+  fitHello();
 }
 function applyAll() {
   var st = loadSettings(), lang = L();

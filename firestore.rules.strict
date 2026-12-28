@@ -67,10 +67,13 @@ service cloud.firestore {
                     && request.resource.data.uid == request.auth.uid
                     && sid == request.auth.uid + '_' + request.resource.data.month
                     && request.resource.data.month.matches('all|20[0-9]{2}-[0-9]{2}')
-                    && request.resource.data.keys().hasOnly(['uid', 'month', 'total', 'ttt', 'mem', 'g2048', 'memBest'])
+                    && request.resource.data.keys().hasOnly(['uid', 'month', 'total', 'ttt', 'mem', 'g2048', 'memBest', 'ttt1', 'ttt2', 'ttt3'])
                     && oneStep('total') && oneStep('ttt') && oneStep('mem') && oneStep('g2048')
                     && request.resource.data.total == request.resource.data.get('ttt', 0)
                          + request.resource.data.get('mem', 0) + request.resource.data.get('g2048', 0)
+                    && oneStep('ttt1') && oneStep('ttt2') && oneStep('ttt3')
+                    && request.resource.data.get('ttt1', 0) + request.resource.data.get('ttt2', 0)
+                         + request.resource.data.get('ttt3', 0) <= request.resource.data.get('ttt', 0)
                     && bestOk();
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
     }

@@ -657,10 +657,6 @@
   .gspc { min-width: 72px; min-height: 36px; border: 0; border-radius: 14px; background: var(--ac-soft); color: var(--ac-ink); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
   body.dark .gspc { background: rgba(255,255,255,.1); color: #eceaff; }
   .gstab .gsmore td { border-top: 0; padding: 0 4px 10px; text-align: right; font-size: 13px; font-weight: 400; }
-  .gsrow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--pr-line); }
-  .gsrow span { width: 26px; text-align: center; }
-  .gsrow b { font-size: 17px; font-variant-numeric: tabular-nums; }
-  .gsrow small { margin-left: auto; opacity: .65; font-size: 12px; }
   #gInfo { font-variant-numeric: tabular-nums; }
   .wnrow { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px; border-radius: 18px; border: 1px solid var(--pr-line); background: #fff; box-shadow: var(--pr-shadow); cursor: pointer; }
   .wngame { width: 100%; text-align: left; font: inherit; color: inherit; min-height: 64px; }
@@ -3953,22 +3949,13 @@ function gsTable(x, names) {
   });
   return h + '</table>';
 }
-function gsBestHtml(x) {
-  var h = '<div class="card"><b>⏱ ' + t('gsBest') + ' · ' + t('gMem') + '</b>';
-  if (!x.best.length) return h + '<p class="note">' + t('gsNone') + '</p></div>';
-  x.best.forEach(function (r, i) {
-    var d = new Date(r.at);
-    h += '<div class="gsrow"><span>' + (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + '</span><b>' + gsFmt(r.ms) + '</b><small>' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + '</small></div>';
-  });
-  return h + '</div>';
-}
 function gsDraw() {
   var menu = document.getElementById('gStMenu'), play = document.getElementById('gStPlay'); if (!menu || !play) return;
   var x = gsLoad(), head = '<div class="card"><b>🏆 ' + t('gsWeek') + '</b>', foot = '<p class="note">' + t('gsReset') + '</p></div>';
   var wn = '<button type="button" class="btn" style="margin:0 0 14px" onclick="window.fbWinners && fbWinners(\'' + (G.name || 'total') + '\')">' + t('wnOpen') + '</button>';
   var top = document.getElementById('wnTop'); if (top) top.textContent = t('wnOpen');
-  menu.innerHTML = head + gsTable(x, ['ttt', 'mem', 'g2048']) + foot + gsBestHtml(x);
-  play.innerHTML = G.name ? wn + head + gsTable(x, [G.name]) + foot + (G.name === 'mem' ? gsBestHtml(x) : '') : '';
+  menu.innerHTML = head + gsTable(x, ['ttt', 'mem', 'g2048']) + foot;
+  play.innerHTML = G.name ? wn + head + gsTable(x, [G.name]) + foot : '';
 }
 function exSearchGo() { show('chatlist'); setTimeout(function () { var q = document.getElementById('peopleQ'); if (q) q.focus(); }, 150); }
 function gEl(id) { return document.getElementById(id); }

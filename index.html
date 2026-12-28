@@ -3912,9 +3912,9 @@ function exTab(x) {
 var G = { name: '', st: null };
 
 /* ---- Scoreboard (starts again every Monday) and best-time records, kept on this phone ---- */
-Object.assign(T.en, { gsWeek: 'This week’s score', gsReset: 'Starts again every Monday.', gsGame: 'Game', gsPlayed: 'Played', gsWon: 'Won', gsRate: 'Win %', gsDone: 'Completed', gsBest: 'Best times', gsNone: 'No record yet. Finish a game to set one.', gsNew: '🏅 New record!', gsTime: 'Time' });
-Object.assign(T.gu, { gsWeek: 'આ અઠવાડિયાનો સ્કોર', gsReset: 'દર સોમવારે નવેસરથી શરૂ થાય.', gsGame: 'ગેમ', gsPlayed: 'રમ્યા', gsWon: 'જીત્યા', gsRate: 'જીત %', gsDone: 'પૂરી કરી', gsBest: 'સૌથી ઓછો સમય', gsNone: 'હજી કોઈ રેકોર્ડ નથી. એક ગેમ પૂરી કરો.', gsNew: '🏅 નવો રેકોર્ડ!', gsTime: 'સમય' });
-Object.assign(T.hi, { gsWeek: 'इस हफ़्ते का स्कोर', gsReset: 'हर सोमवार को नए सिरे से शुरू।', gsGame: 'गेम', gsPlayed: 'खेले', gsWon: 'जीते', gsRate: 'जीत %', gsDone: 'पूरे किए', gsBest: 'सबसे कम समय', gsNone: 'अभी कोई रिकॉर्ड नहीं। एक गेम पूरा करें।', gsNew: '🏅 नया रिकॉर्ड!', gsTime: 'समय' });
+Object.assign(T.en, { gsWeek: 'This week’s score', gsReset: 'Starts again every Monday.', gsGame: 'Game', gsPlayed: 'Played', gsWon: 'Won', gsRate: 'Win %', gsDraw: 'Draw', gsDone: 'Completed', gsBest: 'Best times', gsNone: 'No record yet. Finish a game to set one.', gsNew: '🏅 New record!', gsTime: 'Time' });
+Object.assign(T.gu, { gsWeek: 'આ અઠવાડિયાનો સ્કોર', gsReset: 'દર સોમવારે નવેસરથી શરૂ થાય.', gsGame: 'ગેમ', gsPlayed: 'રમ્યા', gsWon: 'જીત્યા', gsRate: 'જીત %', gsDraw: 'ડ્રો', gsDone: 'પૂરી કરી', gsBest: 'સૌથી ઓછો સમય', gsNone: 'હજી કોઈ રેકોર્ડ નથી. એક ગેમ પૂરી કરો.', gsNew: '🏅 નવો રેકોર્ડ!', gsTime: 'સમય' });
+Object.assign(T.hi, { gsWeek: 'इस हफ़्ते का स्कोर', gsReset: 'हर सोमवार को नए सिरे से शुरू।', gsGame: 'गेम', gsPlayed: 'खेले', gsWon: 'जीते', gsRate: 'जीत %', gsDraw: 'ड्रॉ', gsDone: 'पूरे किए', gsBest: 'सबसे कम समय', gsNone: 'अभी कोई रिकॉर्ड नहीं। एक गेम पूरा करें।', gsNew: '🏅 नया रिकॉर्ड!', gsTime: 'समय' });
 Object.assign(T.en, { wnTitle: '🏅 Winner list', wnOpen: '🏅 Winner list', wnAll: 'All games', wnPick: 'Choose a game', wnEver: 'All time', wnNone: 'No winners yet. Win a game to be the first.', wnLoad: 'Loading…', wnRules: 'The winner list is not switched on yet.', wnWins: 'wins' });
 Object.assign(T.gu, { wnTitle: '🏅 વિનર લિસ્ટ', wnOpen: '🏅 વિનર લિસ્ટ', wnAll: 'બધી ગેમ', wnPick: 'ગેમ પસંદ કરો', wnEver: 'અત્યાર સુધીનું', wnNone: 'હજી કોઈ વિનર નથી. ગેમ જીતીને પહેલા બનો.', wnLoad: 'લોડ થાય છે…', wnRules: 'વિનર લિસ્ટ હજી ચાલુ કર્યું નથી.', wnWins: 'જીત' });
 Object.assign(T.hi, { wnTitle: '🏅 विनर लिस्ट', wnOpen: '🏅 विनर लिस्ट', wnAll: 'सभी गेम', wnPick: 'गेम चुनें', wnEver: 'अब तक का', wnNone: 'अभी कोई विनर नहीं। गेम जीतकर पहले बनें।', wnLoad: 'लोड हो रहा है…', wnRules: 'विनर लिस्ट अभी चालू नहीं हुई है।', wnWins: 'जीत' });
@@ -3926,11 +3926,14 @@ function gsLoad() {
   if (!x) x = {};
   if (x.week !== w) { x.week = w; x.n = {}; }   // new week: counts start again, records stay
   x.n = x.n || {}; x.best = x.best || [];
+  Object.keys(x.n).forEach(function (k) { var c = x.n[k]; if (c.l === undefined) { c.l = k === 'mem' ? 0 : Math.max(0, c.p - c.w); c.d = 0; } });   // counts saved before losses and draws were kept
   return x;
 }
 function gsSave(x) { try { localStorage.setItem('gStats', JSON.stringify(x)); } catch (e) {} gsDraw(); }
-function gsCount(x, n) { return x.n[n] || (x.n[n] = { p: 0, w: 0 }); }
+function gsCount(x, n) { return x.n[n] || (x.n[n] = { p: 0, w: 0, l: 0, d: 0 }); }
 function gsPlay(st, n) { if (st.counted) return; var x = gsLoad(); st.counted = x.week; gsCount(x, n).p++; gsSave(x); }
+/* a game that ended without a win: k is 'l' (lost) or 'd' (draw) */
+function gsEnd(st, n, k) { var x = gsLoad(), c = gsCount(x, n); if (st.counted !== x.week) c.p++; st.counted = x.week; c[k]++; gsSave(x); }
 function gsWin(st, n) { var x = gsLoad(), c = gsCount(x, n); if (st.counted !== x.week) c.p++; st.counted = x.week; c.w++; gsSave(x); if (window.fbScore) window.fbScore(n, n === 'mem' ? st.end - st.start : 0); }
 function gsRecord(ms) {
   var x = gsLoad(), isNew = !x.best.length || Math.floor(ms / 100) < Math.floor(x.best[0].ms / 100);
@@ -3943,9 +3946,11 @@ function gsToggle(n) { GSOPEN[n] = !GSOPEN[n]; gsDraw(); }
 function gsTable(x, names) {
   var h = '<table class="gstab"><tr><th>' + t('gsGame') + '</th><th>' + t('gsRate') + '</th></tr>';
   names.forEach(function (n) {
-    var c = x.n[n] || { p: 0, w: 0 };
-    h += '<tr><td>' + GNAMES[n][0] + ' ' + t(GNAMES[n][1]) + '</td><td><button type="button" class="gspc" aria-expanded="' + !!GSOPEN[n] + '" onclick="gsToggle(\'' + n + '\')">' + (c.p ? Math.round(c.w * 100 / c.p) + '%' : '—') + '</button></td></tr>';
-    if (GSOPEN[n]) h += '<tr class="gsmore"><td colspan="2">' + t('gsPlayed') + ': <b>' + c.p + '</b> · ' + t(n === 'mem' ? 'gsDone' : 'gsWon') + ': <b>' + c.w + '</b></td></tr>';
+    var c = x.n[n] || { p: 0, w: 0, l: 0, d: 0 };
+    // win %: wins against losses only (draws left out); memory has no losing, so completed against played
+    var all = n === 'mem' ? c.p : c.w + c.l;
+    h += '<tr><td>' + GNAMES[n][0] + ' ' + t(GNAMES[n][1]) + '</td><td><button type="button" class="gspc" aria-expanded="' + !!GSOPEN[n] + '" onclick="gsToggle(\'' + n + '\')">' + (all ? Math.round(c.w * 100 / all) + '%' : '—') + '</button></td></tr>';
+    if (GSOPEN[n]) h += '<tr class="gsmore"><td colspan="2">' + t('gsPlayed') + ': <b>' + c.p + '</b> · ' + t(n === 'mem' ? 'gsDone' : 'gsWon') + ': <b>' + c.w + '</b>' + (n === 'ttt' ? ' · ' + t('gsDraw') + ': <b>' + c.d + '</b>' : '') + '</td></tr>';
   });
   return h + '</table>';
 }
@@ -4057,14 +4062,14 @@ function tttTap(i) {
   s.hist.push(s.b.slice()); s.redo = [];
   s.b[i] = 'X'; s.last = i;
   var wn = tttWin(s.b);
-  if (wn) { s.over = true; if (wn === 'X') gsWin(s, 'ttt'); tttDraw(); gCtlDraw(); setTimeout(function () { gFx(wn === 'X' ? 'win' : 'draw'); }, 350); return; }
+  if (wn) { s.over = true; if (wn === 'X') gsWin(s, 'ttt'); else gsEnd(s, 'ttt', 'd'); tttDraw(); gCtlDraw(); setTimeout(function () { gFx(wn === 'X' ? 'win' : 'draw'); }, 350); return; }
   s.busy = true; tttDraw(); gCtlDraw();
   setTimeout(function () {
     if (G.st !== s || G.name !== 'ttt') return;
     var bi = tttPick(s.b);
     if (bi >= 0) { s.b[bi] = 'O'; s.last = bi; }
     s.busy = false;
-    var w2 = tttWin(s.b); if (w2) s.over = true; if (w2 === 'X') gsWin(s, 'ttt');
+    var w2 = tttWin(s.b); if (w2) s.over = true; if (w2 === 'X') gsWin(s, 'ttt'); else if (w2) gsEnd(s, 'ttt', w2 === 'O' ? 'l' : 'd');
     tttDraw(); gCtlDraw();
     if (w2) setTimeout(function () { gFx(w2 === 'O' ? 'lose' : w2 === 'X' ? 'win' : 'draw'); }, 350);
   }, 550 + Math.floor(Math.random() * 350));
@@ -4171,7 +4176,7 @@ function g48Move(d) {
     s.tiles.forEach(function (tl) { if (tl.merged) { tl.v = tl.nv; tl.merged = false; g48Sync(); g48Pop(s.els[tl.id]); } });
     g48Spawn(); s.busy = false;
     if (!s.won && s.tiles.some(function (tl) { return tl.v === 2048; })) { s.won = true; gsWin(s, 'g2048'); g48Info(); setTimeout(function () { gFx('win'); }, 150); return; }
-    if (!g48Can(g48Grid())) { s.lost = true; g48Info(); setTimeout(function () { gFx('lose'); }, 150); return; }
+    if (!g48Can(g48Grid())) { s.lost = true; if (!s.won) gsEnd(s, 'g2048', 'l'); g48Info(); setTimeout(function () { gFx('lose'); }, 150); return; }
     g48Info();
   }, 180);
 }

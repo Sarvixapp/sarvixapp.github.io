@@ -659,6 +659,14 @@
   .gsrow b { font-size: 17px; font-variant-numeric: tabular-nums; }
   .gsrow small { margin-left: auto; opacity: .65; font-size: 12px; }
   #gInfo { font-variant-numeric: tabular-nums; }
+  .wnrow { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px; border-radius: 18px; border: 1px solid var(--pr-line); background: #fff; box-shadow: var(--pr-shadow); cursor: pointer; }
+  .wnrow.mine { border: 2px solid var(--ac); }
+  body.dark .wnrow { background: #231f33; }
+  .wnr { width: 28px; text-align: center; font-weight: 800; font-size: 18px; flex: none; }
+  .wnrow .avatar { width: 42px; height: 42px; font-size: 18px; }
+  .wnn { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+  .wnv { text-align: right; flex: none; } .wnv b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; } .wnv small { font-size: 11px; opacity: .65; }
+  #wnTabs .chip { flex-shrink: 0; }
 </style>
 </head>
 <body class="onhome">
@@ -1123,6 +1131,15 @@
 </div>
 
 <!-- Profile -->
+<!-- Winner list -->
+<div id="winners" class="screen">
+  <button class="back" data-i18n="back" onclick="show('videos')"></button>
+  <h1 data-i18n="wnTitle"></h1>
+  <div class="chips" id="wnTabs"></div>
+  <select id="wnMonth" class="sbox" onchange="fbWinners()"></select>
+  <div id="wnList" style="margin-top:12px"></div>
+</div>
+
 <div id="profile" class="screen">
   <svg class="pfwave" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true"><path class="w1" d="M0 0H400V150C350 120 330 40 250 30S110 90 0 40z"/><path class="w2" d="M400 0V95C360 90 345 35 285 0z"/><path class="w3" d="M0 0H120C90 60 30 80 0 160z"/></svg>
   <div class="pftop">
@@ -1486,7 +1503,7 @@ function show(id) {
   document.body.classList.toggle('onprofile', id === 'profile');
   document.body.classList.toggle('inreels', id === 'reels');
   document.body.classList.toggle('onhome', id === 'home');
-  var grp = (id === 'chatlist' || id === 'conv') ? 'Chat' : (id === 'reels') ? 'Reels' : (id === 'videos' || id === 'player') ? 'Explore' : (id === 'findppl' || (id === 'profile' && window.profOwn)) ? 'Profile' : 'Home';
+  var grp = (id === 'chatlist' || id === 'conv') ? 'Chat' : (id === 'reels') ? 'Reels' : (id === 'videos' || id === 'player' || id === 'winners') ? 'Explore' : (id === 'findppl' || (id === 'profile' && window.profOwn)) ? 'Profile' : 'Home';
   ['Home','Chat','Explore','Reels','Profile'].forEach(function (n) { document.getElementById('nav' + n).classList.toggle('on', n === grp); });
   if (id === 'videos' && !vCount) startVideos();
   if (id === 'chatlist') renderChatList();
@@ -1998,7 +2015,7 @@ applyAll();
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, deleteUser, EmailAuthProvider, linkWithCredential, reauthenticateWithCredential, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCuJlKL9fPX9pN5drNimeOKks8onv12NNg",
@@ -2129,6 +2146,7 @@ window.fbDeleteAccount = async function () {
     await wipe(query(collection(db, 'follows'), where('target', '==', id)));
     await wipe(collection(db, 'users', id, 'saved'));
     await wipe(collection(db, 'users', id, 'blocked'));
+    try { await wipe(query(collection(db, 'scores'), where('uid', '==', id))); } catch (e) { console.log(e); }
     await deleteDoc(doc(db, 'users', id));
     await deleteUser(u);
     try { localStorage.clear(); } catch (e) {}
@@ -2137,6 +2155,73 @@ window.fbDeleteAccount = async function () {
   } catch (e) {
     console.log(e); alert(t('delFail') + ' (' + (e.code || e.message) + ')');
   } finally { deletingAccount = false; }
+};
+
+/* ---- Winner list: one record per user for each month, and one for all time ---- */
+const WN = { game: 'total', run: 0 };
+function monthId(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+window.fbScore = async function (game, ms) {
+  if (!me) return;
+  const uid = me.uid;
+  for (const month of [monthId(new Date()), 'all']) {
+    const ref = doc(db, 'scores', uid + '_' + month);
+    const data = { uid: uid, month: month, total: increment(1) };
+    data[game] = increment(1);
+    try {
+      if (game === 'mem' && ms >= 3000) {
+        const old = await getDoc(ref);
+        const best = old.exists() ? old.data().memBest : 0;
+        if (!best || ms < best) data.memBest = Math.round(ms);
+      }
+    } catch (e) { console.log(e); }
+    setDoc(ref, data, { merge: true }).catch(function (e) { console.log(e); });
+  }
+};
+function monthOptions() {
+  const sel = $('wnMonth'), keep = sel.value, first = new Date(2026, 11, 1), d = new Date();
+  let h = '<option value="all">' + esc(t('wnEver')) + '</option>';
+  d.setDate(1);
+  while (d >= first) { h += '<option value="' + monthId(d) + '">' + esc(d.toLocaleDateString(L() + '-IN', { month: 'long', year: 'numeric' })) + '</option>'; d.setMonth(d.getMonth() - 1); }
+  sel.innerHTML = h;
+  sel.value = keep || monthId(new Date());
+  if (!sel.value) sel.value = 'all';
+}
+window.fbWinners = async function (game) {
+  if (!me) return;
+  if (game) { WN.game = game; show('winners'); }
+  const run = ++WN.run, box = $('wnList'), g = WN.game;
+  monthOptions();
+  $('wnTabs').innerHTML = '';
+  [['total', t('wnAll')], ['ttt', '❌⭕ ' + t('gTtt')], ['mem', '🧠 ' + t('gMem')], ['g2048', '🔢 ' + t('g2048')]].forEach(function (x) {
+    const b = fbtn(x[1], 'chip' + (x[0] === g ? ' on' : ''), function () { window.fbWinners(x[0]); });
+    b.type = 'button'; $('wnTabs').appendChild(b);
+  });
+  box.innerHTML = '<p class="note">' + esc(t('wnLoad')) + '</p>';
+  let rows;
+  try {
+    const snap = await getDocs(query(collection(db, 'scores'), where('month', '==', $('wnMonth').value), limit(1000)));
+    rows = snap.docs.map(function (d) { return d.data(); });
+  } catch (e) { console.log(e); if (run === WN.run) box.innerHTML = '<p class="note">' + esc(t(e.code === 'permission-denied' ? 'wnRules' : 'loadFail')) + '</p>'; return; }
+  const byTime = g === 'mem';
+  const value = function (r) { return byTime ? (r.memBest || Infinity) : (r[g] || 0); };
+  rows = rows.filter(function (r) { return (r[g] || 0) > 0 && !gone[r.uid] && !blocked[r.uid]; })
+    .sort(function (a, b) { return byTime ? (value(a) - value(b)) || (b.mem - a.mem) : value(b) - value(a); }).slice(0, 100);
+  const users = await Promise.all(rows.map(function (r) { return getUser(r.uid); }));
+  if (run !== WN.run) return;
+  if (!rows.length) { box.innerHTML = '<p class="note">' + esc(t('wnNone')) + '</p>'; return; }
+  box.innerHTML = '';
+  let rank = 0, last = null;
+  rows.forEach(function (r, i) {
+    const u = users[i] || {};
+    if (u.deactivated === true) return;
+    if (value(r) !== last) { rank++; last = value(r); }
+    const row = document.createElement('div'); row.className = 'wnrow' + (r.uid === me.uid ? ' mine' : '');
+    row.innerHTML = '<span class="wnr">' + (['🥇', '🥈', '🥉'][rank - 1] || rank) + '</span><div class="avatar"></div><div class="wnn">' + (whoHTML(u) || 'User') + '</div>'
+      + '<div class="wnv"><b>' + (byTime && r.memBest ? gsFmt(r.memBest) : (r[g] || 0)) + '</b><small>' + (byTime && r.memBest ? (r.mem || 0) + ' ' : '') + esc(t('wnWins')) + '</small></div>';
+    setAv(row.querySelector('.avatar'), uname(u), u);
+    row.onclick = function () { openUserPosts(r.uid); };
+    box.appendChild(row);
+  });
 };
 
 /* Deactivate: hide from others until the next log in; nothing is removed */
@@ -3801,6 +3886,9 @@ var G = { name: '', st: null };
 Object.assign(T.en, { gsWeek: 'This week’s score', gsReset: 'Starts again every Monday.', gsGame: 'Game', gsPlayed: 'Played', gsWon: 'Won', gsDone: 'Completed', gsBest: 'Best times', gsNone: 'No record yet. Finish a game to set one.', gsNew: '🏅 New record!', gsTime: 'Time' });
 Object.assign(T.gu, { gsWeek: 'આ અઠવાડિયાનો સ્કોર', gsReset: 'દર સોમવારે નવેસરથી શરૂ થાય.', gsGame: 'ગેમ', gsPlayed: 'રમ્યા', gsWon: 'જીત્યા', gsDone: 'પૂરી કરી', gsBest: 'સૌથી ઓછો સમય', gsNone: 'હજી કોઈ રેકોર્ડ નથી. એક ગેમ પૂરી કરો.', gsNew: '🏅 નવો રેકોર્ડ!', gsTime: 'સમય' });
 Object.assign(T.hi, { gsWeek: 'इस हफ़्ते का स्कोर', gsReset: 'हर सोमवार को नए सिरे से शुरू।', gsGame: 'गेम', gsPlayed: 'खेले', gsWon: 'जीते', gsDone: 'पूरे किए', gsBest: 'सबसे कम समय', gsNone: 'अभी कोई रिकॉर्ड नहीं। एक गेम पूरा करें।', gsNew: '🏅 नया रिकॉर्ड!', gsTime: 'समय' });
+Object.assign(T.en, { wnTitle: '🏅 Winner list', wnOpen: '🏅 Winner list', wnAll: 'All games', wnEver: 'All time', wnNone: 'No winners yet. Win a game to be the first.', wnLoad: 'Loading…', wnRules: 'The winner list is not switched on yet.', wnWins: 'wins' });
+Object.assign(T.gu, { wnTitle: '🏅 વિનર લિસ્ટ', wnOpen: '🏅 વિનર લિસ્ટ', wnAll: 'બધી ગેમ', wnEver: 'અત્યાર સુધીનું', wnNone: 'હજી કોઈ વિનર નથી. ગેમ જીતીને પહેલા બનો.', wnLoad: 'લોડ થાય છે…', wnRules: 'વિનર લિસ્ટ હજી ચાલુ કર્યું નથી.', wnWins: 'જીત' });
+Object.assign(T.hi, { wnTitle: '🏅 विनर लिस्ट', wnOpen: '🏅 विनर लिस्ट', wnAll: 'सभी गेम', wnEver: 'अब तक का', wnNone: 'अभी कोई विनर नहीं। गेम जीतकर पहले बनें।', wnLoad: 'लोड हो रहा है…', wnRules: 'विनर लिस्ट अभी चालू नहीं हुई है।', wnWins: 'जीत' });
 var GNAMES = { ttt: ['❌⭕', 'gTtt'], mem: ['🧠', 'gMem'], g2048: ['🔢', 'g2048'] };
 function gsWeekId() { var d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function gsLoad() {
@@ -3814,7 +3902,7 @@ function gsLoad() {
 function gsSave(x) { try { localStorage.setItem('gStats', JSON.stringify(x)); } catch (e) {} gsDraw(); }
 function gsCount(x, n) { return x.n[n] || (x.n[n] = { p: 0, w: 0 }); }
 function gsPlay(st, n) { if (st.counted) return; var x = gsLoad(); st.counted = x.week; gsCount(x, n).p++; gsSave(x); }
-function gsWin(st, n) { var x = gsLoad(), c = gsCount(x, n); if (st.counted !== x.week) c.p++; st.counted = x.week; c.w++; gsSave(x); }
+function gsWin(st, n) { var x = gsLoad(), c = gsCount(x, n); if (st.counted !== x.week) c.p++; st.counted = x.week; c.w++; gsSave(x); if (window.fbScore) window.fbScore(n, n === 'mem' ? st.end - st.start : 0); }
 function gsRecord(ms) {
   var x = gsLoad(), isNew = !x.best.length || Math.floor(ms / 100) < Math.floor(x.best[0].ms / 100);
   x.best.push({ ms: ms, at: Date.now() }); x.best.sort(function (a, b) { return a.ms - b.ms; }); x.best = x.best.slice(0, 5);
@@ -3841,8 +3929,9 @@ function gsBestHtml(x) {
 function gsDraw() {
   var menu = document.getElementById('gStMenu'), play = document.getElementById('gStPlay'); if (!menu || !play) return;
   var x = gsLoad(), head = '<div class="card"><b>🏆 ' + t('gsWeek') + '</b>', foot = '<p class="note">' + t('gsReset') + '</p></div>';
-  menu.innerHTML = head + gsTable(x, ['ttt', 'mem', 'g2048']) + foot + gsBestHtml(x);
-  play.innerHTML = G.name ? head + gsTable(x, [G.name]) + foot + (G.name === 'mem' ? gsBestHtml(x) : '') : '';
+  var wn = '<button type="button" class="btn" style="margin:0 0 14px" onclick="window.fbWinners && fbWinners(\'' + (G.name || 'total') + '\')">' + t('wnOpen') + '</button>';
+  menu.innerHTML = wn + head + gsTable(x, ['ttt', 'mem', 'g2048']) + foot + gsBestHtml(x);
+  play.innerHTML = G.name ? wn + head + gsTable(x, [G.name]) + foot + (G.name === 'mem' ? gsBestHtml(x) : '') : '';
 }
 function exSearchGo() { show('chatlist'); setTimeout(function () { var q = document.getElementById('peopleQ'); if (q) q.focus(); }, 150); }
 function gEl(id) { return document.getElementById(id); }

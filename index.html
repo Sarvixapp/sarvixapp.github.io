@@ -648,6 +648,17 @@
   .authBox { border-radius: 28px; padding: 24px 20px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
   .xt, .xth, .xbig { border-radius: 22px; }
   @media (prefers-reduced-motion: reduce) { button, .row input[type=checkbox], .row input[type=checkbox]::after { transition: none; } }
+  .gstab { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  .gstab th { font-size: 12px; font-weight: 600; opacity: .6; text-align: center; padding: 6px 4px; }
+  .gstab td { text-align: center; padding: 10px 4px; border-top: 1px solid var(--pr-line); font-size: 17px; font-weight: 700; }
+  .gstab th:first-child, .gstab td:first-child { text-align: left; }
+  .gstab td:first-child { font-size: 14px; font-weight: 600; }
+  .gstab small { display: block; font-size: 10px; font-weight: 400; opacity: .6; }
+  .gsrow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--pr-line); }
+  .gsrow span { width: 26px; text-align: center; }
+  .gsrow b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .gsrow small { margin-left: auto; opacity: .65; font-size: 12px; }
+  #gInfo { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body class="onhome">
@@ -881,6 +892,7 @@
       <div class="card" onclick="gOpen('ttt')" style="cursor:pointer"><b>❌⭕ <span data-i18n="gTtt"></span></b></div>
       <div class="card" onclick="gOpen('mem')" style="cursor:pointer"><b>🧠 <span data-i18n="gMem"></span></b></div>
       <div class="card" onclick="gOpen('g2048')" style="cursor:pointer"><b>🔢 <span data-i18n="g2048"></span></b></div>
+      <div id="gStMenu"></div>
     </div>
     <div id="gPlay" style="display:none">
       <button class="back" data-i18n="back" onclick="gClose()"></button>
@@ -888,6 +900,7 @@
       <div id="gInfo" style="font-weight:bold;margin:6px 0"></div>
       <div id="gBoard"></div>
       <div id="gCtl" style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:0 6px"></div>
+      <div id="gStPlay" style="margin-top:16px"></div>
     </div>
   </div>
 </div>
@@ -1892,6 +1905,7 @@ function setHello() {
   fitHello();
 }
 function applyAll() {
+  if (window.gsDraw && window.G) gsDraw();
   var st = loadSettings(), lang = L();
   document.documentElement.lang = lang;
   document.body.classList.toggle('dark', st.dark);
@@ -3775,17 +3789,65 @@ function exTab(x) {
   ['V', 'M', 'G', 'L'].forEach(function (k) { document.getElementById('ex' + k).style.display = k === x ? 'block' : 'none'; });
   document.getElementById('exH').style.display = x === 'V' ? 'block' : 'none';
   document.getElementById('exBack').style.display = x === 'V' ? 'none' : 'block';
-  document.getElementById('exTitle').textContent = t(x === 'M' ? 'exMusic' : x === 'G' ? 'exGames' : 'exLive');
+  gsDraw(); document.getElementById('exTitle').textContent = t(x === 'M' ? 'exMusic' : x === 'G' ? 'exGames' : 'exLive');
   if (x === 'V' && !vCount) startVideos();
   if (x === 'M') musicBuild();
   gClose();
   window.scrollTo(0, 0);
 }
 var G = { name: '', st: null };
+
+/* ---- Scoreboard (starts again every Monday) and best-time records, kept on this phone ---- */
+Object.assign(T.en, { gsWeek: 'This week’s score', gsReset: 'Starts again every Monday.', gsGame: 'Game', gsPlayed: 'Played', gsWon: 'Won', gsDone: 'Completed', gsBest: 'Best times', gsNone: 'No record yet. Finish a game to set one.', gsNew: '🏅 New record!', gsTime: 'Time' });
+Object.assign(T.gu, { gsWeek: 'આ અઠવાડિયાનો સ્કોર', gsReset: 'દર સોમવારે નવેસરથી શરૂ થાય.', gsGame: 'ગેમ', gsPlayed: 'રમ્યા', gsWon: 'જીત્યા', gsDone: 'પૂરી કરી', gsBest: 'સૌથી ઓછો સમય', gsNone: 'હજી કોઈ રેકોર્ડ નથી. એક ગેમ પૂરી કરો.', gsNew: '🏅 નવો રેકોર્ડ!', gsTime: 'સમય' });
+Object.assign(T.hi, { gsWeek: 'इस हफ़्ते का स्कोर', gsReset: 'हर सोमवार को नए सिरे से शुरू।', gsGame: 'गेम', gsPlayed: 'खेले', gsWon: 'जीते', gsDone: 'पूरे किए', gsBest: 'सबसे कम समय', gsNone: 'अभी कोई रिकॉर्ड नहीं। एक गेम पूरा करें।', gsNew: '🏅 नया रिकॉर्ड!', gsTime: 'समय' });
+var GNAMES = { ttt: ['❌⭕', 'gTtt'], mem: ['🧠', 'gMem'], g2048: ['🔢', 'g2048'] };
+function gsWeekId() { var d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function gsLoad() {
+  var x = null, w = gsWeekId();
+  try { x = JSON.parse(localStorage.getItem('gStats') || 'null'); } catch (e) {}
+  if (!x) x = {};
+  if (x.week !== w) { x.week = w; x.n = {}; }   // new week: counts start again, records stay
+  x.n = x.n || {}; x.best = x.best || [];
+  return x;
+}
+function gsSave(x) { try { localStorage.setItem('gStats', JSON.stringify(x)); } catch (e) {} gsDraw(); }
+function gsCount(x, n) { return x.n[n] || (x.n[n] = { p: 0, w: 0 }); }
+function gsPlay(st, n) { if (st.counted) return; var x = gsLoad(); st.counted = x.week; gsCount(x, n).p++; gsSave(x); }
+function gsWin(st, n) { var x = gsLoad(), c = gsCount(x, n); if (st.counted !== x.week) c.p++; st.counted = x.week; c.w++; gsSave(x); }
+function gsRecord(ms) {
+  var x = gsLoad(), isNew = !x.best.length || Math.floor(ms / 100) < Math.floor(x.best[0].ms / 100);
+  x.best.push({ ms: ms, at: Date.now() }); x.best.sort(function (a, b) { return a.ms - b.ms; }); x.best = x.best.slice(0, 5);
+  gsSave(x); return isNew;
+}
+function gsFmt(ms) { var s = Math.floor(ms / 100) / 10, m = Math.floor(s / 60), r = (s - m * 60).toFixed(1); return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; }
+function gsTable(x, names) {
+  var h = '<table class="gstab"><tr><th>' + t('gsGame') + '</th><th>' + t('gsPlayed') + '</th><th>' + t('gsWon') + '</th></tr>';
+  names.forEach(function (n) {
+    var c = x.n[n] || { p: 0, w: 0 };
+    h += '<tr><td>' + GNAMES[n][0] + ' ' + t(GNAMES[n][1]) + '</td><td>' + c.p + '</td><td>' + c.w + (n === 'mem' ? '<small>' + t('gsDone') + '</small>' : '') + '</td></tr>';
+  });
+  return h + '</table>';
+}
+function gsBestHtml(x) {
+  var h = '<div class="card"><b>⏱ ' + t('gsBest') + ' · ' + t('gMem') + '</b>';
+  if (!x.best.length) return h + '<p class="note">' + t('gsNone') + '</p></div>';
+  x.best.forEach(function (r, i) {
+    var d = new Date(r.at);
+    h += '<div class="gsrow"><span>' + (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + '</span><b>' + gsFmt(r.ms) + '</b><small>' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + '</small></div>';
+  });
+  return h + '</div>';
+}
+function gsDraw() {
+  var menu = document.getElementById('gStMenu'), play = document.getElementById('gStPlay'); if (!menu || !play) return;
+  var x = gsLoad(), head = '<div class="card"><b>🏆 ' + t('gsWeek') + '</b>', foot = '<p class="note">' + t('gsReset') + '</p></div>';
+  menu.innerHTML = head + gsTable(x, ['ttt', 'mem', 'g2048']) + foot + gsBestHtml(x);
+  play.innerHTML = G.name ? head + gsTable(x, [G.name]) + foot + (G.name === 'mem' ? gsBestHtml(x) : '') : '';
+}
 function exSearchGo() { show('chatlist'); setTimeout(function () { var q = document.getElementById('peopleQ'); if (q) q.focus(); }, 150); }
 function gEl(id) { return document.getElementById(id); }
-function gOpen(n) { G.name = n; gEl('gMenu').style.display = 'none'; gEl('gPlay').style.display = 'block'; gEl('exBack').style.display = 'none'; document.body.classList.add('ingame'); window.scrollTo(0, 0); gEl('gTitle').textContent = t(n === 'ttt' ? 'gTtt' : n === 'mem' ? 'gMem' : 'g2048'); gStart(); }
-function gClose() { document.body.classList.remove('ingame'); if (curEx === 'G') gEl('exBack').style.display = 'block'; G.pendingRestart = false; gEl('gPlay').style.display = 'none'; gEl('gMenu').style.display = 'block'; G.name = ''; }
+function gOpen(n) { G.name = n; gEl('gMenu').style.display = 'none'; gEl('gPlay').style.display = 'block'; gEl('exBack').style.display = 'none'; document.body.classList.add('ingame'); window.scrollTo(0, 0); gEl('gTitle').textContent = t(n === 'ttt' ? 'gTtt' : n === 'mem' ? 'gMem' : 'g2048'); gStart(); gsDraw(); }
+function gClose() { document.body.classList.remove('ingame'); if (curEx === 'G') gEl('exBack').style.display = 'block'; G.pendingRestart = false; gEl('gPlay').style.display = 'none'; gEl('gMenu').style.display = 'block'; G.name = ''; gsDraw(); }
 function gStart() { G.pendingRestart = false; if (G.name === 'ttt') tttStart(); else if (G.name === 'mem') memStart(); else if (G.name === 'g2048') g48Start(); gCtlDraw(); }
 function gCtlDraw() {
   var IU = '<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>',
@@ -3878,17 +3940,18 @@ function tttPick(b) {
 }
 function tttTap(i) {
   var s = G.st; if (!s || s.over || s.busy || s.b[i]) return;
+  gsPlay(s, 'ttt');
   s.hist.push(s.b.slice()); s.redo = [];
   s.b[i] = 'X'; s.last = i;
   var wn = tttWin(s.b);
-  if (wn) { s.over = true; tttDraw(); gCtlDraw(); setTimeout(function () { gFx(wn === 'X' ? 'win' : 'draw'); }, 350); return; }
+  if (wn) { s.over = true; if (wn === 'X') gsWin(s, 'ttt'); tttDraw(); gCtlDraw(); setTimeout(function () { gFx(wn === 'X' ? 'win' : 'draw'); }, 350); return; }
   s.busy = true; tttDraw(); gCtlDraw();
   setTimeout(function () {
     if (G.st !== s || G.name !== 'ttt') return;
     var bi = tttPick(s.b);
     if (bi >= 0) { s.b[bi] = 'O'; s.last = bi; }
     s.busy = false;
-    var w2 = tttWin(s.b); if (w2) s.over = true;
+    var w2 = tttWin(s.b); if (w2) s.over = true; if (w2 === 'X') gsWin(s, 'ttt');
     tttDraw(); gCtlDraw();
     if (w2) setTimeout(function () { gFx(w2 === 'O' ? 'lose' : w2 === 'X' ? 'win' : 'draw'); }, 350);
   }, 550 + Math.floor(Math.random() * 350));
@@ -3906,18 +3969,29 @@ function memDraw() {
   var s = G.st;
   for (var i = 0; i < 16; i++) { var el = gEl('mc' + i); if (!el) continue; el.classList.toggle('up', !!(s.done[i] || s.open.indexOf(i) >= 0)); el.classList.toggle('done', !!s.done[i]); }
   var n = Object.keys(s.done).length;
-  gEl('gInfo').textContent = n === 16 ? t('gWin') + ' (' + t('gMoves') + ': ' + s.moves + ')' : t('gMoves') + ': ' + s.moves;
+  var time = '⏱ ' + gsFmt(s.start ? (s.end || Date.now()) - s.start : 0);
+  gEl('gInfo').textContent = (n === 16 ? t('gWin') + ' · ' : '') + time + ' · ' + t('gMoves') + ': ' + s.moves + (s.record ? ' · ' + t('gsNew') : '');
+}
+/* the clock runs from the first card until the last pair; it stops if the game is left or restarted */
+function memClock(s) {
+  s.start = Date.now();
+  var iv = setInterval(function () { if (G.st !== s || G.name !== 'mem' || s.end) { clearInterval(iv); return; } memDraw(); }, 100);
 }
 function memTap(i) {
   var s = G.st; if (!s || s.lock || s.done[i] || s.open.indexOf(i) >= 0) return;
+  if (!s.start) { gsPlay(s, 'mem'); memClock(s); }
   s.open.push(i);
   if (s.open.length === 2) {
     s.moves++;
     if (s.c[s.open[0]] === s.c[s.open[1]]) { s.done[s.open[0]] = 1; s.done[s.open[1]] = 1; s.open = []; }
     else { s.lock = true; memDraw(); setTimeout(function () { s.open = []; s.lock = false; if (G.st === s) memDraw(); }, 900); return; }
   }
+  if (Object.keys(s.done).length === 16 && !s.end) {
+    s.end = Date.now(); s.record = gsRecord(s.end - s.start); gsWin(s, 'mem'); memDraw();
+    setTimeout(function () { gFx('win'); if (s.record) document.getElementById('gFxMsg').textContent = t('gsNew') + ' ' + gsFmt(s.end - s.start); }, 700);
+    return;
+  }
   memDraw();
-  if (Object.keys(s.done).length === 16) setTimeout(function () { gFx('win'); }, 700);
 }
 /* 2048: tiles slide, board tilts in 3D */
 var C48 = { 2: '#fff3c4', 4: '#ffe08a', 8: '#ffb86b', 16: '#ff9248', 32: '#ff7043', 64: '#ff5252', 128: '#a78bfa', 256: '#8b6cff', 512: '#6d4aff', 1024: '#4f33cc', 2048: '#2e1f99' };
@@ -3973,6 +4047,7 @@ function g48Move(d) {
     });
   }
   if (!moved) return;
+  gsPlay(s, 'g2048');
   s.busy = true; s.score += gained; g48Sync();
   var b = gEl('b48'), tilt = ['rotateY(-14deg)', 'rotateX(14deg)', 'rotateY(14deg)', 'rotateX(-14deg)'][d];
   b.style.transform = tilt + ' translateZ(14px)';
@@ -3982,7 +4057,7 @@ function g48Move(d) {
     s.tiles = s.tiles.filter(function (tl) { if (tl.into) { var el = s.els[tl.id]; if (el) el.remove(); delete s.els[tl.id]; return false; } return true; });
     s.tiles.forEach(function (tl) { if (tl.merged) { tl.v = tl.nv; tl.merged = false; g48Sync(); g48Pop(s.els[tl.id]); } });
     g48Spawn(); s.busy = false;
-    if (!s.won && s.tiles.some(function (tl) { return tl.v === 2048; })) { s.won = true; g48Info(); setTimeout(function () { gFx('win'); }, 150); return; }
+    if (!s.won && s.tiles.some(function (tl) { return tl.v === 2048; })) { s.won = true; gsWin(s, 'g2048'); g48Info(); setTimeout(function () { gFx('win'); }, 150); return; }
     if (!g48Can(g48Grid())) { s.lost = true; g48Info(); setTimeout(function () { gFx('lose'); }, 150); return; }
     g48Info();
   }, 180);

@@ -1092,7 +1092,8 @@
   <form class="card authBox" novalidate onsubmit="event.preventDefault(); if (window.fbAuthSubmit) fbAuthSubmit()">
     <h1 id="authTitle" data-i18n="authLogin">Log in</h1>
     <input type="text" id="auNick" class="sbox" maxlength="21" autocapitalize="off" autocomplete="username" spellcheck="false" data-i18n-ph="nickLbl" oninput="nickClean(this)">
-    <input type="text" id="auName" class="sbox" maxlength="40" autocomplete="name" data-i18n-ph="authName" style="display:none">
+    <input type="text" id="auName" class="sbox" maxlength="20" autocomplete="given-name" data-i18n-ph="authName" style="display:none">
+    <input type="text" id="auLast" class="sbox" maxlength="20" autocomplete="family-name" data-i18n-ph="authLast" style="display:none">
     <input type="password" id="auPass" class="sbox" autocomplete="current-password" data-i18n-ph="authPass">
     <label class="note" style="display:block;margin-top:8px"><input type="checkbox" onchange="document.getElementById('auPass').type = this.checked ? 'text' : 'password'"> <span data-i18n="authShow"></span></label>
     <p class="note" id="authHint" data-i18n="authKeep" style="display:none"></p>
@@ -1108,7 +1109,7 @@ var authNew = false;
 function authMode() {
   authNew = !authNew;
   var g = function (i) { return document.getElementById(i); };
-  g('auName').style.display = g('authHint').style.display = authNew ? 'block' : 'none';
+  g('auName').style.display = g('auLast').style.display = g('authHint').style.display = authNew ? 'block' : 'none';
   g('auPass').autocomplete = authNew ? 'new-password' : 'current-password';
   [['authTitle', authNew ? 'authCreate' : 'authLogin'], ['authBtn', authNew ? 'authCreate' : 'authLogin'], ['authSwitch', authNew ? 'authToLogin' : 'authToNew']].forEach(function (x) {
     g(x[0]).setAttribute('data-i18n', x[1]); g(x[0]).textContent = t(x[1]);
@@ -1887,9 +1888,9 @@ function aiSend() {
   x.value = ''; aiGrow(); aiDraw();
 }
 
-Object.assign(T.en, { authLogin: 'Log in', authCreate: 'Create account', authToNew: 'New here? Create account', authToLogin: 'Already have an account? Log in', authName: 'Username (your name)', authPass: 'Password (at least 6 characters)', authShow: 'Show password', authKeep: 'Remember your password. It cannot be recovered if you forget it.', authFill: 'Please fill in every box.', authShort: 'Password needs at least 6 characters.', authWrong: 'Wrong nickname or password.', authOff: 'Password login is not switched on yet.', authWait: 'Too many tries. Please wait a while.', authSetPass: 'Login with nickname + password', authSetBtn: 'Set password', authAsk: 'New password (at least 6 characters):', authDone: 'Done. You can now log in on any phone with your nickname and this password.', authLocked: 'This nickname is your login ID, so it cannot be changed.', authRelog: 'Please log out, sign in with Google again, then set the password.' });
-Object.assign(T.gu, { authLogin: 'લોગિન', authCreate: 'એકાઉન્ટ બનાવો', authToNew: 'નવા છો? એકાઉન્ટ બનાવો', authToLogin: 'એકાઉન્ટ છે? લોગિન કરો', authName: 'યુઝરનેમ (તમારું નામ)', authPass: 'પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર)', authShow: 'પાસવર્ડ બતાવો', authKeep: 'પાસવર્ડ યાદ રાખજો. ભૂલી જશો તો પાછો નહીં મળે.', authFill: 'બધાં ખાનાં ભરો.', authShort: 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો રાખો.', authWrong: 'નેકનેમ કે પાસવર્ડ ખોટો છે.', authOff: 'પાસવર્ડ લોગિન હજી ચાલુ કર્યું નથી.', authWait: 'ઘણા પ્રયત્ન થયા. થોડી વાર રાહ જુઓ.', authSetPass: 'નેકનેમ + પાસવર્ડથી લોગિન', authSetBtn: 'પાસવર્ડ મૂકો', authAsk: 'નવો પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર):', authDone: 'થઈ ગયું. હવે કોઈ પણ ફોનમાં નેકનેમ અને આ પાસવર્ડથી લોગિન કરી શકશો.', authLocked: 'આ નેકનેમ તમારું લોગિન ID છે, એટલે બદલી શકાશે નહીં.', authRelog: 'લોગઆઉટ કરી Google થી ફરી સાઇન ઇન કરો, પછી પાસવર્ડ મૂકો.' });
-Object.assign(T.hi, { authLogin: 'लॉगिन', authCreate: 'अकाउंट बनाएँ', authToNew: 'नए हैं? अकाउंट बनाएँ', authToLogin: 'अकाउंट है? लॉगिन करें', authName: 'यूज़रनेम (आपका नाम)', authPass: 'पासवर्ड (कम से कम 6 अक्षर)', authShow: 'पासवर्ड दिखाएँ', authKeep: 'पासवर्ड याद रखें। भूलने पर वापस नहीं मिलेगा।', authFill: 'सभी खाने भरें।', authShort: 'पासवर्ड कम से कम 6 अक्षर का रखें।', authWrong: 'निकनेम या पासवर्ड गलत है।', authOff: 'पासवर्ड लॉगिन अभी चालू नहीं है।', authWait: 'बहुत बार कोशिश हुई। थोड़ी देर रुकें।', authSetPass: 'निकनेम + पासवर्ड से लॉगिन', authSetBtn: 'पासवर्ड रखें', authAsk: 'नया पासवर्ड (कम से कम 6 अक्षर):', authDone: 'हो गया। अब किसी भी फोन में निकनेम और इस पासवर्ड से लॉगिन कर सकते हैं।', authLocked: 'यह निकनेम आपका लॉगिन ID है, इसलिए बदला नहीं जा सकता।', authRelog: 'लॉगआउट करके Google से फिर साइन इन करें, फिर पासवर्ड रखें।' });
+Object.assign(T.en, { authLogin: 'Log in', authCreate: 'Create account', authToNew: 'New here? Create account', authToLogin: 'Already have an account? Log in', authName: 'First name', authLast: 'Last name / surname (optional)', authPass: 'Password (at least 6 characters)', authShow: 'Show password', authKeep: 'Remember your password. It cannot be recovered if you forget it.', authFill: 'Please fill in every box.', authShort: 'Password needs at least 6 characters.', authWrong: 'Wrong nickname or password.', authOff: 'Password login is not switched on yet.', authWait: 'Too many tries. Please wait a while.', authSetPass: 'Login with nickname + password', authSetBtn: 'Set password', authAsk: 'New password (at least 6 characters):', authDone: 'Done. You can now log in on any phone with your nickname and this password.', authLocked: 'This nickname is your login ID, so it cannot be changed.', authRelog: 'Please log out, sign in with Google again, then set the password.' });
+Object.assign(T.gu, { authLogin: 'લોગિન', authCreate: 'એકાઉન્ટ બનાવો', authToNew: 'નવા છો? એકાઉન્ટ બનાવો', authToLogin: 'એકાઉન્ટ છે? લોગિન કરો', authName: 'પહેલું નામ', authLast: 'અટક / સરનેમ (મરજિયાત)', authPass: 'પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર)', authShow: 'પાસવર્ડ બતાવો', authKeep: 'પાસવર્ડ યાદ રાખજો. ભૂલી જશો તો પાછો નહીં મળે.', authFill: 'બધાં ખાનાં ભરો.', authShort: 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો રાખો.', authWrong: 'નેકનેમ કે પાસવર્ડ ખોટો છે.', authOff: 'પાસવર્ડ લોગિન હજી ચાલુ કર્યું નથી.', authWait: 'ઘણા પ્રયત્ન થયા. થોડી વાર રાહ જુઓ.', authSetPass: 'નેકનેમ + પાસવર્ડથી લોગિન', authSetBtn: 'પાસવર્ડ મૂકો', authAsk: 'નવો પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર):', authDone: 'થઈ ગયું. હવે કોઈ પણ ફોનમાં નેકનેમ અને આ પાસવર્ડથી લોગિન કરી શકશો.', authLocked: 'આ નેકનેમ તમારું લોગિન ID છે, એટલે બદલી શકાશે નહીં.', authRelog: 'લોગઆઉટ કરી Google થી ફરી સાઇન ઇન કરો, પછી પાસવર્ડ મૂકો.' });
+Object.assign(T.hi, { authLogin: 'लॉगिन', authCreate: 'अकाउंट बनाएँ', authToNew: 'नए हैं? अकाउंट बनाएँ', authToLogin: 'अकाउंट है? लॉगिन करें', authName: 'पहला नाम', authLast: 'सरनेम (वैकल्पिक)', authPass: 'पासवर्ड (कम से कम 6 अक्षर)', authShow: 'पासवर्ड दिखाएँ', authKeep: 'पासवर्ड याद रखें। भूलने पर वापस नहीं मिलेगा।', authFill: 'सभी खाने भरें।', authShort: 'पासवर्ड कम से कम 6 अक्षर का रखें।', authWrong: 'निकनेम या पासवर्ड गलत है।', authOff: 'पासवर्ड लॉगिन अभी चालू नहीं है।', authWait: 'बहुत बार कोशिश हुई। थोड़ी देर रुकें।', authSetPass: 'निकनेम + पासवर्ड से लॉगिन', authSetBtn: 'पासवर्ड रखें', authAsk: 'नया पासवर्ड (कम से कम 6 अक्षर):', authDone: 'हो गया। अब किसी भी फोन में निकनेम और इस पासवर्ड से लॉगिन कर सकते हैं।', authLocked: 'यह निकनेम आपका लॉगिन ID है, इसलिए बदला नहीं जा सकता।', authRelog: 'लॉगआउट करके Google से फिर साइन इन करें, फिर पासवर्ड रखें।' });
 
 T.en.folBackT = 'Follows you'; T.gu.folBackT = 'તમને ફોલો કરે છે'; T.hi.folBackT = 'आपको फ़ॉलो करते हैं';
 
@@ -1963,9 +1964,9 @@ function authError(e) {
 }
 window.fbAuthSubmit = async function () {
   nickClean($('auNick'));
-  const nick = $('auNick').value, pass = $('auPass').value, name = $('auName').value.trim().slice(0, 40), out = $('authMsg'), btn = $('authBtn');
+  const nick = $('auNick').value, pass = $('auPass').value, name = [$('auName').value.trim(), $('auLast').value.trim()].filter(Boolean).join(' ').slice(0, 40), out = $('authMsg'), btn = $('authBtn');
   const isNew = authNew;
-  if (!nick || !pass || (isNew && !name)) { out.textContent = t('authFill'); return; }
+  if (!nick || !pass || (isNew && !$('auName').value.trim())) { out.textContent = t('authFill'); return; }
   if (!NICK.test(nick)) { out.textContent = t('nickBad'); return; }
   if (pass.length < 6) { out.textContent = t('authShort'); return; }
   if (btn.disabled) return;

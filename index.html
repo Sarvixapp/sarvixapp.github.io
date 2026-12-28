@@ -660,13 +660,14 @@
   .gsrow small { margin-left: auto; opacity: .65; font-size: 12px; }
   #gInfo { font-variant-numeric: tabular-nums; }
   .wnrow { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px; border-radius: 18px; border: 1px solid var(--pr-line); background: #fff; box-shadow: var(--pr-shadow); cursor: pointer; }
+  .wngame { width: 100%; text-align: left; font: inherit; color: inherit; min-height: 64px; }
+  .wngame .wnr { width: 40px; font-size: 22px; }
   .wnrow.mine { border: 2px solid var(--ac); }
   body.dark .wnrow { background: #231f33; }
   .wnr { width: 28px; text-align: center; font-weight: 800; font-size: 18px; flex: none; }
   .wnrow .avatar { width: 42px; height: 42px; font-size: 18px; }
   .wnn { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
   .wnv { text-align: right; flex: none; } .wnv b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; } .wnv small { font-size: 11px; opacity: .65; }
-  #wnTabs .chip { flex-shrink: 0; }
 </style>
 </head>
 <body class="onhome">
@@ -897,6 +898,7 @@
   </div>
   <div id="exG" style="display:none">
     <div id="gMenu">
+      <button type="button" class="btn" id="wnTop" style="margin:0 0 14px" onclick="window.fbWinPick && fbWinPick()"></button>
       <div class="card" onclick="gOpen('ttt')" style="cursor:pointer"><b>❌⭕ <span data-i18n="gTtt"></span></b></div>
       <div class="card" onclick="gOpen('mem')" style="cursor:pointer"><b>🧠 <span data-i18n="gMem"></span></b></div>
       <div class="card" onclick="gOpen('g2048')" style="cursor:pointer"><b>🔢 <span data-i18n="g2048"></span></b></div>
@@ -1131,11 +1133,17 @@
 </div>
 
 <!-- Profile -->
-<!-- Winner list -->
-<div id="winners" class="screen">
+<!-- Winner list: first pick a game -->
+<div id="winpick" class="screen">
   <button class="back" data-i18n="back" onclick="show('videos')"></button>
-  <h1 data-i18n="wnTitle"></h1>
-  <div class="chips" id="wnTabs"></div>
+  <h1></h1>
+  <p class="sub"></p>
+  <div id="wnGames"></div>
+</div>
+<!-- Winner list: that game's winners -->
+<div id="winners" class="screen">
+  <button class="back" data-i18n="back" onclick="fbWinBack()"></button>
+  <h1></h1>
   <select id="wnMonth" class="sbox" onchange="fbWinners()"></select>
   <div id="wnList" style="margin-top:12px"></div>
 </div>
@@ -1503,7 +1511,7 @@ function show(id) {
   document.body.classList.toggle('onprofile', id === 'profile');
   document.body.classList.toggle('inreels', id === 'reels');
   document.body.classList.toggle('onhome', id === 'home');
-  var grp = (id === 'chatlist' || id === 'conv') ? 'Chat' : (id === 'reels') ? 'Reels' : (id === 'videos' || id === 'player' || id === 'winners') ? 'Explore' : (id === 'findppl' || (id === 'profile' && window.profOwn)) ? 'Profile' : 'Home';
+  var grp = (id === 'chatlist' || id === 'conv') ? 'Chat' : (id === 'reels') ? 'Reels' : (id === 'videos' || id === 'player' || id === 'winpick' || id === 'winners') ? 'Explore' : (id === 'findppl' || (id === 'profile' && window.profOwn)) ? 'Profile' : 'Home';
   ['Home','Chat','Explore','Reels','Profile'].forEach(function (n) { document.getElementById('nav' + n).classList.toggle('on', n === grp); });
   if (id === 'videos' && !vCount) startVideos();
   if (id === 'chatlist') renderChatList();
@@ -2158,7 +2166,8 @@ window.fbDeleteAccount = async function () {
 };
 
 /* ---- Winner list: one record per user for each month, and one for all time ---- */
-const WN = { game: 'total', run: 0 };
+const WN = { game: 'ttt', run: 0, from: 'winpick' };
+const WN_START = new Date(2026, 11, 1);   // first month the list was kept
 function monthId(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 window.fbScore = async function (game, ms) {
   if (!me) return;
@@ -2178,29 +2187,42 @@ window.fbScore = async function (game, ms) {
   }
 };
 function monthOptions() {
-  const sel = $('wnMonth'), keep = sel.value, first = new Date(2026, 11, 1), d = new Date();
-  let h = '<option value="all">' + esc(t('wnEver')) + '</option>';
+  const sel = $('wnMonth'), keep = sel.value, d = new Date();
+  let h = '<option value="all">' + esc(t('wnEver') + ' · ' + t('wnAll')) + '</option>';
   d.setDate(1);
-  while (d >= first) { h += '<option value="' + monthId(d) + '">' + esc(d.toLocaleDateString(L() + '-IN', { month: 'long', year: 'numeric' })) + '</option>'; d.setMonth(d.getMonth() - 1); }
+  while (d >= WN_START) { h += '<option value="' + monthId(d) + '">' + esc(d.toLocaleDateString(L() + '-IN', { month: 'long', year: 'numeric' })) + '</option>'; d.setMonth(d.getMonth() - 1); }
   sel.innerHTML = h;
-  sel.value = keep || monthId(new Date());
-  if (!sel.value) sel.value = 'all';
+  // a game opens on last month's winners; until there is a last month, on this month
+  const last = new Date(); last.setDate(1); last.setMonth(last.getMonth() - 1);
+  sel.value = keep || monthId(last >= WN_START ? last : new Date());
 }
-window.fbWinners = async function (game) {
+const WNG = { ttt: ['❌⭕', 'gTtt'], mem: ['🧠', 'gMem'], g2048: ['🔢', 'g2048'] };
+window.fbWinPick = function () {
   if (!me) return;
-  if (game) { WN.game = game; show('winners'); }
-  const run = ++WN.run, box = $('wnList'), g = WN.game;
-  document.querySelector('#winners h1').textContent = t('wnTitle');
-  monthOptions();
-  $('wnTabs').innerHTML = '';
-  [['total', t('wnAll')], ['ttt', '❌⭕ ' + t('gTtt')], ['mem', '🧠 ' + t('gMem')], ['g2048', '🔢 ' + t('g2048')]].forEach(function (x) {
-    const b = fbtn(x[1], 'chip' + (x[0] === g ? ' on' : ''), function () { window.fbWinners(x[0]); });
-    b.type = 'button'; $('wnTabs').appendChild(b);
+  document.querySelector('#winpick h1').textContent = t('wnTitle');
+  document.querySelector('#winpick .sub').textContent = t('wnPick');
+  const list = $('wnGames'); list.innerHTML = '';
+  Object.keys(WNG).forEach(function (k) {
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'wnrow wngame';
+    c.innerHTML = '<span class="wnr">' + WNG[k][0] + '</span><span class="wnn">' + esc(t(WNG[k][1])) + '</span><span>›</span>';
+    c.onclick = function () { window.fbWinners(k, 'winpick'); };
+    list.appendChild(c);
   });
+  show('winpick');
+};
+window.fbWinBack = function () { show(WN.from); };
+window.fbWinners = async function (game, from) {
+  if (!me) return;
+  if (game) { WN.game = game; WN.from = from || 'videos'; $('wnMonth').value = ''; show('winners'); }
+  const run = ++WN.run, box = $('wnList');
+  monthOptions();
+  const month = $('wnMonth').value, ever = month === 'all';
+  const g = ever ? 'total' : WN.game;   // all time = every game together
+  document.querySelector('#winners h1').textContent = ever ? '🏅 ' + t('wnAll') : WNG[g][0] + ' ' + t(WNG[g][1]);
   box.innerHTML = '<p class="note">' + esc(t('wnLoad')) + '</p>';
   let rows;
   try {
-    const snap = await getDocs(query(collection(db, 'scores'), where('month', '==', $('wnMonth').value), limit(1000)));
+    const snap = await getDocs(query(collection(db, 'scores'), where('month', '==', month), limit(1000)));
     rows = snap.docs.map(function (d) { return d.data(); });
   } catch (e) { console.log(e); if (run === WN.run) box.innerHTML = '<p class="note">' + esc(t(e.code === 'permission-denied' ? 'wnRules' : 'loadFail')) + '</p>'; return; }
   const byTime = g === 'mem';
@@ -2217,7 +2239,8 @@ window.fbWinners = async function (game) {
     if (u.deactivated === true) return;
     if (value(r) !== last) { rank++; last = value(r); }
     const row = document.createElement('div'); row.className = 'wnrow' + (r.uid === me.uid ? ' mine' : '');
-    row.innerHTML = '<span class="wnr">' + (['🥇', '🥈', '🥉'][rank - 1] || rank) + '</span><div class="avatar"></div><div class="wnn">' + (whoHTML(u) || 'User') + '</div>'
+    row.innerHTML = '<span class="wnr">' + (['🥇', '🥈', '🥉'][rank - 1] || rank) + '</span><div class="avatar"></div><div class="wnn">' + (whoHTML(u) || 'User')
+      + (ever ? '<small class="full">' + Object.keys(WNG).map(function (k) { return WNG[k][0] + ' ' + (r[k] || 0); }).join(' · ') + '</small>' : '') + '</div>'
       + '<div class="wnv"><b>' + (byTime && r.memBest ? gsFmt(r.memBest) : (r[g] || 0)) + '</b><small>' + (byTime && r.memBest ? (r.mem || 0) + ' ' : '') + esc(t('wnWins')) + '</small></div>';
     setAv(row.querySelector('.avatar'), uname(u), u);
     row.onclick = function () { openUserPosts(r.uid); };
@@ -3887,9 +3910,9 @@ var G = { name: '', st: null };
 Object.assign(T.en, { gsWeek: 'This week’s score', gsReset: 'Starts again every Monday.', gsGame: 'Game', gsPlayed: 'Played', gsWon: 'Won', gsDone: 'Completed', gsBest: 'Best times', gsNone: 'No record yet. Finish a game to set one.', gsNew: '🏅 New record!', gsTime: 'Time' });
 Object.assign(T.gu, { gsWeek: 'આ અઠવાડિયાનો સ્કોર', gsReset: 'દર સોમવારે નવેસરથી શરૂ થાય.', gsGame: 'ગેમ', gsPlayed: 'રમ્યા', gsWon: 'જીત્યા', gsDone: 'પૂરી કરી', gsBest: 'સૌથી ઓછો સમય', gsNone: 'હજી કોઈ રેકોર્ડ નથી. એક ગેમ પૂરી કરો.', gsNew: '🏅 નવો રેકોર્ડ!', gsTime: 'સમય' });
 Object.assign(T.hi, { gsWeek: 'इस हफ़्ते का स्कोर', gsReset: 'हर सोमवार को नए सिरे से शुरू।', gsGame: 'गेम', gsPlayed: 'खेले', gsWon: 'जीते', gsDone: 'पूरे किए', gsBest: 'सबसे कम समय', gsNone: 'अभी कोई रिकॉर्ड नहीं। एक गेम पूरा करें।', gsNew: '🏅 नया रिकॉर्ड!', gsTime: 'समय' });
-Object.assign(T.en, { wnTitle: '🏅 Winner list', wnOpen: '🏅 Winner list', wnAll: 'All games', wnEver: 'All time', wnNone: 'No winners yet. Win a game to be the first.', wnLoad: 'Loading…', wnRules: 'The winner list is not switched on yet.', wnWins: 'wins' });
-Object.assign(T.gu, { wnTitle: '🏅 વિનર લિસ્ટ', wnOpen: '🏅 વિનર લિસ્ટ', wnAll: 'બધી ગેમ', wnEver: 'અત્યાર સુધીનું', wnNone: 'હજી કોઈ વિનર નથી. ગેમ જીતીને પહેલા બનો.', wnLoad: 'લોડ થાય છે…', wnRules: 'વિનર લિસ્ટ હજી ચાલુ કર્યું નથી.', wnWins: 'જીત' });
-Object.assign(T.hi, { wnTitle: '🏅 विनर लिस्ट', wnOpen: '🏅 विनर लिस्ट', wnAll: 'सभी गेम', wnEver: 'अब तक का', wnNone: 'अभी कोई विनर नहीं। गेम जीतकर पहले बनें।', wnLoad: 'लोड हो रहा है…', wnRules: 'विनर लिस्ट अभी चालू नहीं हुई है।', wnWins: 'जीत' });
+Object.assign(T.en, { wnTitle: '🏅 Winner list', wnOpen: '🏅 Winner list', wnAll: 'All games', wnPick: 'Choose a game', wnEver: 'All time', wnNone: 'No winners yet. Win a game to be the first.', wnLoad: 'Loading…', wnRules: 'The winner list is not switched on yet.', wnWins: 'wins' });
+Object.assign(T.gu, { wnTitle: '🏅 વિનર લિસ્ટ', wnOpen: '🏅 વિનર લિસ્ટ', wnAll: 'બધી ગેમ', wnPick: 'ગેમ પસંદ કરો', wnEver: 'અત્યાર સુધીનું', wnNone: 'હજી કોઈ વિનર નથી. ગેમ જીતીને પહેલા બનો.', wnLoad: 'લોડ થાય છે…', wnRules: 'વિનર લિસ્ટ હજી ચાલુ કર્યું નથી.', wnWins: 'જીત' });
+Object.assign(T.hi, { wnTitle: '🏅 विनर लिस्ट', wnOpen: '🏅 विनर लिस्ट', wnAll: 'सभी गेम', wnPick: 'गेम चुनें', wnEver: 'अब तक का', wnNone: 'अभी कोई विनर नहीं। गेम जीतकर पहले बनें।', wnLoad: 'लोड हो रहा है…', wnRules: 'विनर लिस्ट अभी चालू नहीं हुई है।', wnWins: 'जीत' });
 var GNAMES = { ttt: ['❌⭕', 'gTtt'], mem: ['🧠', 'gMem'], g2048: ['🔢', 'g2048'] };
 function gsWeekId() { var d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function gsLoad() {
@@ -3931,7 +3954,8 @@ function gsDraw() {
   var menu = document.getElementById('gStMenu'), play = document.getElementById('gStPlay'); if (!menu || !play) return;
   var x = gsLoad(), head = '<div class="card"><b>🏆 ' + t('gsWeek') + '</b>', foot = '<p class="note">' + t('gsReset') + '</p></div>';
   var wn = '<button type="button" class="btn" style="margin:0 0 14px" onclick="window.fbWinners && fbWinners(\'' + (G.name || 'total') + '\')">' + t('wnOpen') + '</button>';
-  menu.innerHTML = wn + head + gsTable(x, ['ttt', 'mem', 'g2048']) + foot + gsBestHtml(x);
+  var top = document.getElementById('wnTop'); if (top) top.textContent = t('wnOpen');
+  menu.innerHTML = head + gsTable(x, ['ttt', 'mem', 'g2048']) + foot + gsBestHtml(x);
   play.innerHTML = G.name ? wn + head + gsTable(x, [G.name]) + foot + (G.name === 'mem' ? gsBestHtml(x) : '') : '';
 }
 function exSearchGo() { show('chatlist'); setTimeout(function () { var q = document.getElementById('peopleQ'); if (q) q.focus(); }, 150); }

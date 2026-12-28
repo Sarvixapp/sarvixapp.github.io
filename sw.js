@@ -1,6 +1,6 @@
 /* Simple service worker: opens the app even with no internet.
    HTML is fetched from the network first so updates show up quickly. */
-const CACHE = 'my-app-v6';
+const CACHE = 'my-app-v7';
 const FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {

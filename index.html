@@ -2190,6 +2190,7 @@ window.fbWinners = async function (game) {
   if (!me) return;
   if (game) { WN.game = game; show('winners'); }
   const run = ++WN.run, box = $('wnList'), g = WN.game;
+  document.querySelector('#winners h1').textContent = t('wnTitle');
   monthOptions();
   $('wnTabs').innerHTML = '';
   [['total', t('wnAll')], ['ttt', '❌⭕ ' + t('gTtt')], ['mem', '🧠 ' + t('gMem')], ['g2048', '🔢 ' + t('g2048')]].forEach(function (x) {

@@ -570,6 +570,84 @@
   .authBox h1 { text-align: center; margin: 4px 0 12px; }
   .authBox .sbox { margin-top: 8px; }
   .authLink { display: block; width: 100%; margin-top: 12px; border: 0; background: none; color: var(--ac); font-size: 15px; font-weight: bold; cursor: pointer; }
+  /* ---------- Premium look (design only; no behaviour changes) ---------- */
+  :root { --pr-line: rgba(31,27,58,.08); --pr-shadow: 0 1px 2px rgba(31,27,58,.04), 0 8px 24px rgba(31,27,58,.06); }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  body.dark { --pr-line: rgba(255,255,255,.08); --pr-shadow: 0 8px 24px rgba(0,0,0,.28); }
+  button { -webkit-tap-highlight-color: transparent; transition: transform .12s ease, filter .12s ease; }
+  .btn:active, .chip:active, .heroBtn:active, .moodcard:active, .m3 button:active { transform: scale(.98); filter: brightness(.96); }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -.5px; margin: 10px 0 14px; }
+  h2 { font-size: 18px; font-weight: 700; letter-spacing: -.2px; }
+  .note { line-height: 1.5; }
+
+  /* page and cards (simple theme) */
+  body:not(.dark):not(.th-color):not(.th-motion) { background: #f7f7fb; }
+  body:not(.dark):not(.th-motion) .card { background: #fff; border: 1px solid var(--pr-line); box-shadow: var(--pr-shadow); }
+  body.dark:not(.th-motion) .card { border: 1px solid var(--pr-line); box-shadow: var(--pr-shadow); }
+  .card { border-radius: 20px; padding: 16px; margin-bottom: 14px; }
+  .card.post { padding: 0; }
+  body.th-motion .card { border-radius: 24px; }
+
+  /* top and bottom bars */
+  .topbar { padding: 11px 16px; }
+  body:not(.th-motion):not(.dark):not(.th-color) .topbar, body:not(.th-motion):not(.dark):not(.th-color) #nav { background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  body:not(.dark) .topbar { box-shadow: 0 1px 0 var(--pr-line); }
+  #nav { box-shadow: 0 -1px 0 var(--pr-line), 0 -8px 24px rgba(31,27,58,.06); padding-bottom: env(safe-area-inset-bottom); }
+  #nav button small { font-size: 11.5px; letter-spacing: .1px; }
+  #nav button.on::after { left: 36%; right: 36%; }
+
+  /* buttons and fields */
+  .btn { min-height: 52px; border-radius: 16px; font-size: 16px; font-weight: 700; letter-spacing: .1px; }
+  body:not(.th-motion) .btn:not(.dangerbtn):not([style]) { background: linear-gradient(135deg, var(--ac-deep2), var(--ac)); box-shadow: 0 8px 18px rgba(31,27,58,.16); }
+  .dangerbtn { border-width: 1px; }
+  .chip, .smallbtn { font-weight: 600; }
+  .sbox { border-width: 1px; border-radius: 14px; padding: 13px 15px; }
+  .sbox:focus, .row input[type=text]:focus, .row select:focus { outline: none; border-color: var(--ac); box-shadow: 0 0 0 3px var(--ac-soft); }
+  body.dark .sbox:focus, body.dark .row input[type=text]:focus, body.dark .row select:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.08); }
+  .back { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; margin-top: 0; border-radius: 20px; background: var(--ac-soft); color: var(--ac-ink); font-size: 14px; font-weight: 700; }
+  body.dark .back { background: rgba(255,255,255,.08); }
+  body.dark:not(.th-color):not(.th-motion) .back { color: #d6ccff; }
+  .screen > .back + h1 { margin-top: 14px; }
+
+  /* rows and switches */
+  .row { padding: 14px 0; min-height: 56px; }
+  .row input[type=text], .row select { border-width: 1px; border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+  .row input[type=checkbox] { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 50px; height: 30px; border: 0; border-radius: 30px; background: #d5d3e0; cursor: pointer; transition: background .2s; }
+  .row input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.25); transition: transform .2s; }
+  .row input[type=checkbox]:checked { background: var(--ac); }
+  .row input[type=checkbox]:checked::after { transform: translateX(20px); }
+  body.dark .row input[type=checkbox]:not(:checked) { background: #4a4666; }
+
+  /* settings: account actions as one simple list */
+  #settings > .btn:not(#notiBtn):not(.m3done) { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0 18px; min-height: 58px; text-align: left; font-size: 16px; font-weight: 600; background: #fff !important; color: #1f1b3a !important; border: 1px solid var(--pr-line); border-bottom-width: 0; border-radius: 0; box-shadow: none; }
+  #settings > .btn:not(#notiBtn):not(.m3done)::after { content: '›'; margin-left: auto; font-size: 24px; font-weight: 400; opacity: .4; }
+  #settings > .btn:not(#notiBtn):not(.m3done)::before { width: 26px; flex: none; text-align: center; font-size: 19px; }
+  #settings > .btn:not(#notiBtn):not(.m3done)[data-i18n="blockedUsers"] { border-radius: 20px 20px 0 0; }
+  #settings > .btn:not(#notiBtn):not(.m3done)[data-i18n="delAcc"] { border-radius: 0 0 20px 20px; border-bottom-width: 1px; box-shadow: var(--pr-shadow); }
+  #settings > .btn:not(#notiBtn):not(.m3done)[data-i18n="blockedUsers"]::before { display: none; }
+  #settings > .btn:not(#notiBtn):not(.m3done)[data-i18n="deleteAll"]::before { content: '🧹'; }
+  #settings > .btn:not(#notiBtn):not(.m3done)[data-i18n="signOut"]::before { content: '↪️'; }
+  #settings > .btn:not(#notiBtn):not(.m3done)[data-i18n="deactAcc"]::before { content: '⏸️'; }
+  #settings > .btn:not(#notiBtn):not(.m3done)[data-i18n="delAcc"]::before { content: '🗑️'; }
+  #settings > .btn:not(#notiBtn):not(.m3done)[data-i18n="delAcc"] { color: #d22c5d !important; }
+  body.dark #settings > .btn:not(#notiBtn):not(.m3done) { background: #231f33 !important; color: #eceaff !important; }
+  body.dark #settings > .btn:not(#notiBtn):not(.m3done)[data-i18n="delAcc"] { color: #ff7a9c !important; }
+
+  /* menus and sheets */
+  #menu, #langMenu, #convMenu { border-radius: 20px; padding: 6px; border: 1px solid var(--pr-line); box-shadow: 0 18px 48px rgba(31,27,58,.2); }
+  #menu div, #langMenu div, #convMenu div { border-bottom: 0; border-radius: 13px; padding: 13px 14px; font-size: 15px; font-weight: 600; }
+  #sheet { border-radius: 28px 28px 0 0; padding: 12px 18px 22px; }
+  #sheet::before { content: ''; display: block; width: 42px; height: 5px; margin: 0 auto 10px; border-radius: 5px; background: var(--ac-line); }
+  #delBox { border-radius: 28px 28px 0 0; }
+
+  /* lists */
+  .chatrow, .bl-row { border-radius: 20px; border: 1px solid var(--pr-line); }
+  body:not(.th-motion) .chatrow { box-shadow: var(--pr-shadow); }
+  .sec b { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
+  .heroCard, .moodcard { border-radius: 24px; }
+  .authBox { border-radius: 28px; padding: 24px 20px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+  .xt, .xth, .xbig { border-radius: 22px; }
+  @media (prefers-reduced-motion: reduce) { button, .row input[type=checkbox], .row input[type=checkbox]::after { transition: none; } }
 </style>
 </head>
 <body class="onhome">

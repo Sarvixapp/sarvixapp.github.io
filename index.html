@@ -742,7 +742,7 @@
   </div>
   <button class="btn" style="background:var(--ac-soft);color:var(--ac-ink)" data-i18n="blockedUsers" onclick="window.fbBlockedOpen && fbBlockedOpen()"></button>
   <button class="btn dangerbtn" data-i18n="deleteAll" onclick="deleteAll()"></button>
-  <button class="btn dangerbtn" data-i18n="delAcc" onclick="window.fbDeleteAccount && fbDeleteAccount()"></button>
+  <button class="btn dangerbtn" data-i18n="signOut" onclick="window.fbToggleAuth && fbToggleAuth()"></button>
   <p class="note" data-i18n="settingsNote"></p>
 </div>
 
@@ -1176,7 +1176,7 @@ var T = {
     menuPrivacy: '🔒 Privacy', menuAbout: 'ℹ️ About the app',
     historySub: 'Your latest moods', none: 'Nothing yet', clearHist: 'Clear history',
     language: 'Language', name: 'Your name', namePh: 'Enter name', dark: 'Dark mode 🌙', apTitle: 'Appearance & theme', stPlain: 'Simple', stPlainS: 'Clean', stColor: 'Colourful', stColorS: 'Your colour', stMotion: '3D Motion', stMotionS: 'Moving waves', colorT: 'Choose your colour', customColor: 'Any other colour', glassT: 'Transparency', acctSub: 'Manage your account', editProf: 'Edit profile', privT: 'Account privacy', doneT: 'Done', waveCountT: 'How many colours in the waves?', waveColorT: 'Tap a number, then pick its colour',
-    notif: 'Notifications 🔔', saveHist: 'Save mood history', deleteAll: 'Delete all my data', delAcc: 'Delete my account', delAsk: 'Delete your account for ever? Your posts, stories and profile are removed and your sent messages are erased. Comments on other people\'s posts and reports stay. Your nickname stays reserved. This cannot be undone.', delPass: 'Type your password to confirm', delDone: 'Your account is deleted.', delFail: 'Could not finish deleting. Please try again.',
+    notif: 'Notifications 🔔', saveHist: 'Save mood history', deleteAll: 'Delete all my data',
     settingsNote: 'These settings are saved on this phone.', confirmDelete: 'Delete all data?',
     help1: 'If you feel very sad, anxious or lonely, talk to someone close to you.',
     help2: 'India mental health helpline Tele-MANAS: 14416',
@@ -1207,7 +1207,7 @@ var T = {
     menuPrivacy: '🔒 ગોપનીયતા', menuAbout: 'ℹ️ એપ વિશે',
     historySub: 'તમારા છેલ્લા મૂડ', none: 'હજી કંઈ નથી', clearHist: 'ઇતિહાસ સાફ કરો',
     language: 'ભાષા', name: 'તમારું નામ', namePh: 'નામ લખો', dark: 'ડાર્ક મોડ 🌙', apTitle: 'દેખાવ અને થીમ', stPlain: 'સાદી', stPlainS: 'સાફ અને સરળ', stColor: 'રંગીન', stColorS: 'તમારો રંગ', stMotion: '3D મોશન', stMotionS: 'ચાલતી લહેરો', colorT: 'રંગ પસંદ કરો', customColor: 'બીજો કોઈ રંગ', glassT: 'પારદર્શકતા', acctSub: 'તમારું એકાઉન્ટ સંભાળો', editProf: 'પ્રોફાઇલ બદલો', privT: 'એકાઉન્ટ પ્રાઇવસી', doneT: 'થઈ ગયું', waveCountT: 'લહેરોમાં કેટલા રંગ રાખવા છે?', waveColorT: 'નંબર દબાવો, પછી તેનો રંગ પસંદ કરો',
-    notif: 'સૂચનાઓ 🔔', saveHist: 'મૂડ ઇતિહાસ સાચવો', deleteAll: 'મારો બધો ડેટા કાઢી નાખો', delAcc: 'મારું account કાઢી નાખો', delAsk: 'account હંમેશ માટે કાઢવું છે? તમારી post, story અને profile નીકળી જશે અને મોકલેલા message ભૂંસાશે. બીજાની post પરની comment અને report રહેશે. તમારું nickname અનામત રહેશે. આ પાછું નહીં વળે.', delPass: 'ખાતરી માટે password લખો', delDone: 'તમારું account કાઢી નાખ્યું.', delFail: 'કાઢવાનું પૂરું ન થયું. ફરી પ્રયત્ન કરો.',
+    notif: 'સૂચનાઓ 🔔', saveHist: 'મૂડ ઇતિહાસ સાચવો', deleteAll: 'મારો બધો ડેટા કાઢી નાખો',
     settingsNote: 'આ સેટિંગ્સ આ ફોનમાં સચવાય છે.', confirmDelete: 'બધો ડેટા કાઢી નાખવો છે?',
     help1: 'જો તમને ખૂબ દુઃખ, ચિંતા કે એકલતા લાગતી હોય તો કોઈ નજીકના વ્યક્તિ સાથે વાત કરો.',
     help2: 'ભારતમાં Tele-MANAS માનસિક સ્વાસ્થ્ય હેલ્પલાઇન: 14416',
@@ -1238,7 +1238,7 @@ var T = {
     menuPrivacy: '🔒 गोपनीयता', menuAbout: 'ℹ️ ऐप के बारे में',
     historySub: 'आपके पिछले मूड', none: 'अभी कुछ नहीं', clearHist: 'इतिहास साफ़ करें',
     language: 'भाषा', name: 'आपका नाम', namePh: 'नाम लिखें', dark: 'डार्क मोड 🌙', apTitle: 'रूप और थीम', stPlain: 'सादी', stPlainS: 'साफ़ और सरल', stColor: 'रंगीन', stColorS: 'आपका रंग', stMotion: '3D मोशन', stMotionS: 'चलती लहरें', colorT: 'रंग चुनें', customColor: 'कोई और रंग', glassT: 'पारदर्शिता', acctSub: 'अपना खाता संभालें', editProf: 'प्रोफ़ाइल बदलें', privT: 'खाता गोपनीयता', doneT: 'हो गया', waveCountT: 'लहरों में कितने रंग रखने हैं?', waveColorT: 'नंबर दबाएँ, फिर उसका रंग चुनें',
-    notif: 'सूचनाएँ 🔔', saveHist: 'मूड इतिहास सहेजें', deleteAll: 'मेरा सारा डेटा हटाएँ', delAcc: 'मेरा account हटाएँ', delAsk: 'account हमेशा के लिए हटाना है? आपकी post, story और profile हट जाएँगी और भेजे गए message मिट जाएँगे। दूसरों की post पर comment और report रहेंगे। आपका nickname आरक्षित रहेगा। यह वापस नहीं होगा।', delPass: 'पुष्टि के लिए password लिखें', delDone: 'आपका account हटा दिया गया।', delFail: 'हटाना पूरा नहीं हुआ। फिर कोशिश करें।',
+    notif: 'सूचनाएँ 🔔', saveHist: 'मूड इतिहास सहेजें', deleteAll: 'मेरा सारा डेटा हटाएँ',
     settingsNote: 'ये सेटिंग्स इसी फ़ोन में सहेजी जाती हैं।', confirmDelete: 'सारा डेटा हटाना है?',
     help1: 'अगर आपको बहुत दुख, चिंता या अकेलापन लगे तो किसी करीबी से बात करें।',
     help2: 'भारत में Tele-MANAS मानसिक स्वास्थ्य हेल्पलाइन: 14416',
@@ -1886,7 +1886,7 @@ applyAll();
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, deleteUser, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider, linkWithCredential } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, deleteUser, EmailAuthProvider, linkWithCredential } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1987,45 +1987,6 @@ window.fbSetPassword = async function () {
     await linkWithCredential(me, EmailAuthProvider.credential(nickEmail(myProfile.username), pass));
     window.fbRender(); alert(t('authDone'));
   } catch (e) { console.log(e); alert(e.code === 'auth/requires-recent-login' ? t('authRelog') : authError(e)); }
-};
-
-/* Delete my account: confirm identity first, then own data, then the sign-in itself */
-let deletingAccount = false;
-window.fbDeleteAccount = async function () {
-  const u = auth.currentUser;
-  if (!u || deletingAccount || !confirm(t('delAsk'))) return;
-  deletingAccount = true;
-  try {
-    if (u.providerData.some(function (p) { return p.providerId === 'password'; })) {
-      const pw = prompt(t('delPass'));
-      if (!pw) return;
-      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, pw));
-    } else await reauthenticateWithPopup(u, new GoogleAuthProvider());
-    const id = u.uid;
-    const wipe = async function (q) { for (const d of (await getDocs(q)).docs) await deleteDoc(d.ref); };
-    for (const c of (await getDocs(query(collection(db, 'chats'), where('members', 'array-contains', id)))).docs) {
-      for (const m of (await getDocs(query(collection(db, 'chats', c.id, 'messages'), where('from', '==', id)))).docs) {
-        const x = m.data();
-        if (!x.deleted) await setDoc(m.ref, { from: id, at: x.at, text: '🚫', deleted: true });
-      }
-      await wipe(query(collection(db, 'chats', c.id, 'files'), where('from', '==', id)));
-    }
-    await wipe(query(collection(db, 'posts'), where('uid', '==', id)));
-    await wipe(query(collection(db, 'stories'), where('uid', '==', id)));
-    await wipe(query(collection(db, 'calls'), where('from', '==', id)));
-    await wipe(query(collection(db, 'calls'), where('to', '==', id)));
-    await wipe(query(collection(db, 'follows'), where('follower', '==', id)));
-    await wipe(query(collection(db, 'follows'), where('target', '==', id)));
-    await wipe(collection(db, 'users', id, 'saved'));
-    await wipe(collection(db, 'users', id, 'blocked'));
-    await deleteDoc(doc(db, 'users', id));
-    await deleteUser(u);
-    try { localStorage.clear(); } catch (e) {}
-    alert(t('delDone'));
-    location.reload();
-  } catch (e) {
-    console.log(e); alert(t('delFail') + ' (' + (e.code || e.message) + ')');
-  } finally { deletingAccount = false; }
 };
 
 onAuthStateChanged(auth, function (u) {

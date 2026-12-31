@@ -3931,13 +3931,20 @@ Object.assign(T.hi, { gsWeek: 'इस हफ़्ते का स्कोर'
 Object.assign(T.en, { wnTitle: '🏅 Winner list', wnOpen: '🏅 Winner list', wnAll: 'All games', wnPick: 'Choose a game', wnEver: 'All time', wnNone: 'No winners yet. Win a game to be the first.', wnLoad: 'Loading…', wnRules: 'The winner list is not switched on yet.', wnWins: 'wins' });
 Object.assign(T.gu, { wnTitle: '🏅 વિનર લિસ્ટ', wnOpen: '🏅 વિનર લિસ્ટ', wnAll: 'બધી ગેમ', wnPick: 'ગેમ પસંદ કરો', wnEver: 'અત્યાર સુધીનું', wnNone: 'હજી કોઈ વિનર નથી. ગેમ જીતીને પહેલા બનો.', wnLoad: 'લોડ થાય છે…', wnRules: 'વિનર લિસ્ટ હજી ચાલુ કર્યું નથી.', wnWins: 'જીત' });
 Object.assign(T.hi, { wnTitle: '🏅 विनर लिस्ट', wnOpen: '🏅 विनर लिस्ट', wnAll: 'सभी गेम', wnPick: 'गेम चुनें', wnEver: 'अब तक का', wnNone: 'अभी कोई विनर नहीं। गेम जीतकर पहले बनें।', wnLoad: 'लोड हो रहा है…', wnRules: 'विनर लिस्ट अभी चालू नहीं हुई है।', wnWins: 'जीत' });
+Object.assign(T.en, { gsScoreT: 'Score', gsThis: 'This week' });
+Object.assign(T.gu, { gsScoreT: 'સ્કોર', gsThis: 'આ અઠવાડિયું' });
+Object.assign(T.hi, { gsScoreT: 'स्कोर', gsThis: 'इस हफ़्ते' });
 var GNAMES = { ttt: ['❌⭕', 'gTtt'], mem: ['🧠', 'gMem'], g2048: ['🔢', 'g2048'] };
 function gsWeekId() { var d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function gsLoad() {
   var x = null, w = gsWeekId();
   try { x = JSON.parse(localStorage.getItem('gStats') || 'null'); } catch (e) {}
   if (!x) x = {};
-  if (x.week !== w) { x.week = w; x.n = {}; }   // new week: counts start again, records stay
+  if (x.week !== w) {   // keep earlier weeks so they can be picked, newest 12
+    x.hist = x.hist || [];
+    if (x.week && x.n && Object.keys(x.n).length) x.hist.unshift({ week: x.week, n: x.n });
+    x.hist = x.hist.slice(0, 12); x.week = w; x.n = {};
+  }   // new week: counts start again, records stay
   x.n = x.n || {}; x.best = x.best || [];
   Object.keys(x.n).forEach(function (k) { var c = x.n[k]; if (c.l === undefined) { c.l = k === 'mem' ? 0 : Math.max(0, c.p - c.w); c.d = 0; } });   // counts saved before losses and draws were kept
   return x;
@@ -3954,6 +3961,9 @@ function gsRecord(ms) {
   gsSave(x); return isNew;
 }
 function gsFmt(ms) { var s = Math.floor(ms / 100) / 10, m = Math.floor(s / 60), r = (s - m * 60).toFixed(1); return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; }
+var GSWEEK = '';   // earlier week being viewed ('' = this week)
+function gsPickWeek(w) { GSWEEK = w; gsDraw(); }
+function gsWeekName(w) { var p = w.split('-'), a = new Date(+p[0], p[1] - 1, +p[2]), b = new Date(+p[0], p[1] - 1, +p[2] + 6), f = function (d) { return d.toLocaleDateString(L() + '-IN', { day: 'numeric', month: 'short' }); }; return f(a) + ' – ' + f(b); }
 var GSOPEN = {};   // games whose played / won numbers are being shown
 function gsToggle(n) { GSOPEN[n] = !GSOPEN[n]; gsDraw(); }
 function gsTable(x, names) {
@@ -3974,7 +3984,11 @@ function gsDraw() {
   var wn = '<button type="button" class="btn" style="margin:0 0 14px" onclick="window.fbWinners && fbWinners(\'' + (G.name || 'total') + '\')">' + t('wnOpen') + '</button>';
   var top = document.getElementById('wnTop'); if (top) top.textContent = t('wnOpen');
   menu.innerHTML = '';
-  play.innerHTML = G.name ? wn + head + gsTable(x, G.name === 'ttt' ? ['ttt1', 'ttt2', 'ttt3'] : [G.name]) + foot : '';
+  var names = G.name === 'ttt' ? ['ttt1', 'ttt2', 'ttt3'] : [G.name];
+  var old = (x.hist || []).filter(function (h) { return names.some(function (k) { return h.n[k] && h.n[k].p; }); });
+  var sel = old.filter(function (h) { return h.week === GSWEEK; })[0];
+  var pick = '<select class="sbox" style="margin:10px 0" onchange="gsPickWeek(this.value)"><option value="">' + t('gsThis') + '</option>' + old.map(function (h) { return '<option value="' + h.week + '"' + (sel === h ? ' selected' : '') + '>' + gsWeekName(h.week) + '</option>'; }).join('') + '</select>';
+  play.innerHTML = G.name ? wn + '<div class="card"><b>🏆 ' + t('gsScoreT') + '</b>' + pick + gsTable(sel ? { n: sel.n } : x, names) + foot : '';
 }
 function exSearchGo() { show('chatlist'); setTimeout(function () { var q = document.getElementById('peopleQ'); if (q) q.focus(); }, 150); }
 function gEl(id) { return document.getElementById(id); }

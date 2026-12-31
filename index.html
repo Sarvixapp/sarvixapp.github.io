@@ -2197,7 +2197,7 @@ window.fbScore = async function (game, ms) {
 };
 function monthOptions() {
   const sel = $('wnMonth'), keep = sel.value, d = new Date();
-  let h = '<option value="all">' + esc(t('wnEver') + ' · ' + t('wnAll')) + '</option>';
+  let h = '<option value="all">' + esc(t('wnEver') + (WN.game === 'ttt' ? '' : ' · ' + t('wnAll'))) + '</option>';
   d.setDate(1);
   while (d >= WN_START) { h += '<option value="' + monthId(d) + '">' + esc(d.toLocaleDateString(L() + '-IN', { month: 'long', year: 'numeric' })) + '</option>'; d.setMonth(d.getMonth() - 1); }
   sel.innerHTML = h;
@@ -2226,14 +2226,14 @@ window.fbWinners = async function (game, from) {
   const run = ++WN.run, box = $('wnList');
   monthOptions();
   const month = $('wnMonth').value, ever = month === 'all';
-  const g = ever ? 'total' : WN.game;   // all time = every game together
+  const g = ever && WN.game !== 'ttt' ? 'total' : WN.game;   // all time = every game together, except games with levels
   const levels = $('wnLevels'); levels.innerHTML = '';
   if (g === 'ttt') [['gEasy', 1], ['gMedium', 2], ['gHard', 3]].forEach(function (x) {
     const b = fbtn(t(x[0]), 'chip' + (WN.level === x[1] ? ' on' : ''), function () { WN.level = x[1]; window.fbWinners(); });
     b.type = 'button'; levels.appendChild(b);
   });
   const key = g === 'ttt' ? 'ttt' + WN.level : g;   // which count this list ranks
-  document.querySelector('#winners h1').textContent = ever ? '🏅 ' + t('wnAll') : WNG[g][0] + ' ' + t(WNG[g][1]);
+  document.querySelector('#winners h1').textContent = g === 'total' ? '🏅 ' + t('wnAll') : WNG[g][0] + ' ' + t(WNG[g][1]);
   box.innerHTML = '<p class="note">' + esc(t('wnLoad')) + '</p>';
   let rows;
   try {
@@ -2255,7 +2255,7 @@ window.fbWinners = async function (game, from) {
     if (value(r) !== last) { rank++; last = value(r); }
     const row = document.createElement('div'); row.className = 'wnrow' + (r.uid === me.uid ? ' mine' : '');
     row.innerHTML = '<span class="wnr">' + (['🥇', '🥈', '🥉'][rank - 1] || rank) + '</span><div class="avatar"></div><div class="wnn">' + (whoHTML(u) || 'User')
-      + (ever ? '<small class="full">' + Object.keys(WNG).map(function (k) { return WNG[k][0] + ' ' + (r[k] || 0); }).join(' · ') + '</small>' : '') + '</div>'
+      + (g === 'total' ? '<small class="full">' + Object.keys(WNG).map(function (k) { return WNG[k][0] + ' ' + (r[k] || 0); }).join(' · ') + '</small>' : '') + '</div>'
       + '<div class="wnv"><b>' + (byTime && r.memBest ? gsFmt(r.memBest) : (r[key] || 0)) + '</b><small>' + (byTime && r.memBest ? (r.mem || 0) + ' ' : '') + esc(t('wnWins')) + '</small></div>';
     setAv(row.querySelector('.avatar'), uname(u), u);
     row.onclick = function () { openUserPosts(r.uid); };

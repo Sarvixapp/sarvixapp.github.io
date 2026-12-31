@@ -3944,10 +3944,10 @@ function gsLoad() {
 }
 function gsSave(x) { try { localStorage.setItem('gStats', JSON.stringify(x)); } catch (e) {} gsDraw(); }
 function gsCount(x, n) { return x.n[n] || (x.n[n] = { p: 0, w: 0, l: 0, d: 0 }); }
-function gsPlay(st, n) { if (st.counted) return; var x = gsLoad(); st.counted = x.week; gsCount(x, n).p++; gsSave(x); }
+function gsPlay(st, n) { if (st.counted) return; var x = gsLoad(); st.counted = x.week; gsCount(x, n).p++; if (n === 'ttt') gsCount(x, n + TLVL).p++; gsSave(x); }
 /* a game that ended without a win: k is 'l' (lost) or 'd' (draw) */
-function gsEnd(st, n, k) { var x = gsLoad(), c = gsCount(x, n); if (st.counted !== x.week) c.p++; st.counted = x.week; c[k]++; gsSave(x); }
-function gsWin(st, n) { var x = gsLoad(), c = gsCount(x, n); if (st.counted !== x.week) c.p++; st.counted = x.week; c.w++; gsSave(x); if (window.fbScore) window.fbScore(n, n === 'mem' ? st.end - st.start : 0); }
+function gsEnd(st, n, k) { var x = gsLoad(), c = gsCount(x, n); var lc = n === 'ttt' ? gsCount(x, n + TLVL) : null; if (st.counted !== x.week) { c.p++; if (lc) lc.p++; } st.counted = x.week; c[k]++; if (lc) lc[k]++; gsSave(x); }
+function gsWin(st, n) { var x = gsLoad(), c = gsCount(x, n); var lc = n === 'ttt' ? gsCount(x, n + TLVL) : null; if (st.counted !== x.week) { c.p++; if (lc) lc.p++; } st.counted = x.week; c.w++; if (lc) lc.w++; gsSave(x); if (window.fbScore) window.fbScore(n, n === 'mem' ? st.end - st.start : 0); }
 function gsRecord(ms) {
   var x = gsLoad(), isNew = !x.best.length || Math.floor(ms / 100) < Math.floor(x.best[0].ms / 100);
   x.best.push({ ms: ms, at: Date.now() }); x.best.sort(function (a, b) { return a.ms - b.ms; }); x.best = x.best.slice(0, 5);
@@ -3962,8 +3962,9 @@ function gsTable(x, names) {
     var c = x.n[n] || { p: 0, w: 0, l: 0, d: 0 };
     // win %: wins against losses only (draws left out); memory has no losing, so completed against played
     var all = n === 'mem' ? c.p : c.w + c.l;
-    h += '<tr><td>' + GNAMES[n][0] + ' ' + t(GNAMES[n][1]) + '</td><td><button type="button" class="gspc" aria-expanded="' + !!GSOPEN[n] + '" onclick="gsToggle(\'' + n + '\')">' + (all ? Math.round(c.w * 100 / all) + '%' : '—') + '</button></td></tr>';
-    if (GSOPEN[n]) h += '<tr class="gsmore"><td colspan="2">' + t('gsPlayed') + ': <b>' + c.p + '</b> · ' + t(n === 'mem' ? 'gsDone' : 'gsWon') + ': <b>' + c.w + '</b>' + (n === 'ttt' ? ' · ' + t('gsDraw') + ': <b>' + c.d + '</b>' : '') + '</td></tr>';
+    var lvl = /^ttt[123]$/.test(n), label = lvl ? t(['gEasy', 'gMedium', 'gHard'][n.slice(3) - 1]) : GNAMES[n][0] + ' ' + t(GNAMES[n][1]);
+    h += '<tr><td>' + label + '</td><td><button type="button" class="gspc" aria-expanded="' + !!GSOPEN[n] + '" onclick="gsToggle(\'' + n + '\')">' + (all ? Math.round(c.w * 100 / all) + '%' : '—') + '</button></td></tr>';
+    if (GSOPEN[n]) h += '<tr class="gsmore"><td colspan="2">' + t('gsPlayed') + ': <b>' + c.p + '</b> · ' + t(n === 'mem' ? 'gsDone' : 'gsWon') + ': <b>' + c.w + '</b>' + (n === 'ttt' || lvl ? ' · ' + t('gsDraw') + ': <b>' + c.d + '</b>' : '') + '</td></tr>';
   });
   return h + '</table>';
 }
@@ -3972,8 +3973,8 @@ function gsDraw() {
   var x = gsLoad(), head = '<div class="card"><b>🏆 ' + t('gsWeek') + '</b>', foot = '<p class="note">' + t('gsReset') + '</p></div>';
   var wn = '<button type="button" class="btn" style="margin:0 0 14px" onclick="window.fbWinners && fbWinners(\'' + (G.name || 'total') + '\')">' + t('wnOpen') + '</button>';
   var top = document.getElementById('wnTop'); if (top) top.textContent = t('wnOpen');
-  menu.innerHTML = head + gsTable(x, ['ttt', 'mem', 'g2048']) + foot;
-  play.innerHTML = G.name ? wn + head + gsTable(x, [G.name]) + foot : '';
+  menu.innerHTML = '';
+  play.innerHTML = G.name ? wn + head + gsTable(x, G.name === 'ttt' ? ['ttt1', 'ttt2', 'ttt3'] : [G.name]) + foot : '';
 }
 function exSearchGo() { show('chatlist'); setTimeout(function () { var q = document.getElementById('peopleQ'); if (q) q.focus(); }, 150); }
 function gEl(id) { return document.getElementById(id); }

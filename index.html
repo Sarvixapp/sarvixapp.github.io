@@ -3973,8 +3973,7 @@ function gsTable(x, names) {
     // win %: wins against losses only (draws left out); memory has no losing, so completed against played
     var all = n === 'mem' ? c.p : c.w + c.l;
     var lvl = /^ttt[123]$/.test(n), label = lvl ? t(['gEasy', 'gMedium', 'gHard'][n.slice(3) - 1]) : GNAMES[n][0] + ' ' + t(GNAMES[n][1]);
-    h += '<tr><td>' + label + '</td><td><button type="button" class="gspc" aria-expanded="' + !!GSOPEN[n] + '" onclick="gsToggle(\'' + n + '\')">' + (all ? Math.round(c.w * 100 / all) + '%' : '—') + '</button></td></tr>';
-    if (GSOPEN[n]) h += '<tr class="gsmore"><td colspan="2">' + t('gsPlayed') + ': <b>' + c.p + '</b> · ' + t(n === 'mem' ? 'gsDone' : 'gsWon') + ': <b>' + c.w + '</b>' + (n === 'ttt' || lvl ? ' · ' + t('gsDraw') + ': <b>' + c.d + '</b>' : '') + '</td></tr>';
+    h += '<tr><td>' + label + '</td><td><b>' + (all ? Math.round(c.w * 100 / all) + '%' : '—') + '</b><small style="display:block;opacity:.75">' + t('gsPlayed') + ': ' + c.p + ' · ' + t(n === 'mem' ? 'gsDone' : 'gsWon') + ': ' + c.w + (n === 'ttt' || lvl ? ' · ' + t('gsDraw') + ': ' + c.d : '') + '</small></td></tr>';
   });
   return h + '</table>';
 }

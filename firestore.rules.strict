@@ -14,6 +14,13 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && request.auth.uid == 'FFShbHqxVXaZiuQlh64uy237eAh1';
     }
+    function notBanned() {
+      return !exists(/databases/$(database)/documents/banned/$(request.auth.uid));
+    }
+    match /banned/{uid} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isAdmin() && uid != request.auth.uid;
+    }
     function isBlockedBy(owner, uid) {
       return exists(/databases/$(database)/documents/users/$(owner)/blocked/$(uid));
     }
@@ -97,7 +104,7 @@ service cloud.firestore {
 
     match /follows/{fid} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && notBanned()
                     && request.resource.data.follower == request.auth.uid
                     && request.resource.data.target is string
                     && request.resource.data.target != request.auth.uid
@@ -126,7 +133,7 @@ service cloud.firestore {
 
     match /chats/{chatId} {
       allow read: if request.auth != null && request.auth.uid in resource.data.members;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && notBanned()
                     && request.auth.uid in request.resource.data.members
                     && request.resource.data.members.size() == 2
                     && request.resource.data.members[0] < request.resource.data.members[1]
@@ -168,7 +175,7 @@ service cloud.firestore {
                       && request.resource.data.deleted == true;
         allow read: if request.auth != null
                     && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
-        allow create: if request.auth != null
+        allow create: if request.auth != null && notBanned()
                       && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members
                       && request.resource.data.from == request.auth.uid
                       && request.resource.data.keys().hasOnly(['from', 'text', 'at', 'kind', 'fid', 'name', 'mime', 'size', 'n', 'lat', 'lng', 'phone'])
@@ -193,7 +200,7 @@ service cloud.firestore {
       match /files/{part} {
         allow read: if request.auth != null
                     && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
-        allow create: if request.auth != null
+        allow create: if request.auth != null && notBanned()
                       && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members
                       && get(/databases/$(database)/documents/chats/$(chatId)).data.get('accepted', true) == true
                       && isAgeOk(request.auth.uid)
@@ -212,7 +219,7 @@ service cloud.firestore {
     match /calls/{callId} {
       allow read, delete: if request.auth != null
                     && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
-      allow create: if request.auth != null
+      allow create: if request.auth != null && notBanned()
                     && request.resource.data.from == request.auth.uid
                     && request.resource.data.to != request.auth.uid
                     && request.resource.data.keys().hasOnly(['from', 'to', 'chatId', 'fromName', 'video', 'offer', 'state', 'at'])
@@ -241,7 +248,7 @@ service cloud.firestore {
 
     match /stories/{sid} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && notBanned()
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.img is string
                     && request.resource.data.img.size() < 800000
@@ -258,7 +265,7 @@ service cloud.firestore {
 
       match /comments/{cid} {
         allow read: if request.auth != null;
-        allow create: if request.auth != null
+        allow create: if request.auth != null && notBanned()
                       && request.resource.data.uid == request.auth.uid
                       && request.resource.data.text is string
                       && request.resource.data.text.size() > 0
@@ -270,7 +277,7 @@ service cloud.firestore {
 
     match /posts/{pid} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && notBanned()
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.img is string
                     && request.resource.data.img.size() < 800000
@@ -287,7 +294,7 @@ service cloud.firestore {
 
       match /comments/{cid} {
         allow read: if request.auth != null;
-        allow create: if request.auth != null
+        allow create: if request.auth != null && notBanned()
                       && request.resource.data.uid == request.auth.uid
                       && request.resource.data.text is string
                       && request.resource.data.text.size() > 0

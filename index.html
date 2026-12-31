@@ -1127,7 +1127,7 @@
 <!-- Story viewer -->
 <div id="storyView" style="display:none;position:fixed;inset:0;background:#000;z-index:30">
   <div id="svBars"></div>
-  <div class="svhead"><div class="avatar" id="svAv"></div><b id="svName" style="cursor:pointer"></b><small id="svTime"></small><button id="svDel">🗑</button><button id="svAdd" aria-label="add">+</button><button onclick="fbStoryClose()">✕</button></div>
+  <div class="svhead"><div class="avatar" id="svAv"></div><b id="svName" style="cursor:pointer"></b><small id="svTime"></small><button id="svDel">🗑</button><button id="svRep" style="display:none">🚩</button><button id="svAdd" aria-label="add">+</button><button onclick="fbStoryClose()">✕</button></div>
   <div id="svTap" onclick="fbStoryTap(event)"><img id="svImg"></div>
   <div id="svCap"></div>
   <div id="svAct"><button id="svLike"></button><button id="svCmt">💬</button><button id="svShare">📤</button><button id="svSave"></button></div>
@@ -3074,12 +3074,28 @@ function adItem(card, col, id, data) {
   };
   card.appendChild(b);
 }
+/* ban or unban a user; the rules stop a banned user from posting, commenting, messaging and calling */
+function adBanBtn(card, uid) {
+  if (!uid || uid === ADMIN_UID) return;
+  const b = adEl('button', 'btn dangerbtn', '…'); b.disabled = true; card.appendChild(b);
+  const ref = doc(db, 'banned', uid);
+  let on = false;
+  function paint() { b.textContent = t(on ? 'adUnban' : 'adBan'); b.disabled = false; }
+  getDoc(ref).then(function (sn) { on = sn.exists(); paint(); }).catch(function () { paint(); });
+  b.onclick = function () {
+    if (!on && !confirm(t('adBanQ'))) return;
+    b.disabled = true;
+    (on ? deleteDoc(ref) : setDoc(ref, { uid: uid, at: serverTimestamp() }))
+      .then(function () { on = !on; paint(); if (!on && window.adTab === 'banned') card.remove(); })
+      .catch(function (e) { paint(); alert(t(e.code === 'permission-denied' ? 'adRules' : 'loadFail')); });
+  };
+}
 window.fbAdmin = async function (tab) {
   if (!me || me.uid !== ADMIN_UID) return;
   tab = tab || window.adTab || 'reports'; window.adTab = tab;
   const run = ++adRun, tabs = $('adTabs'), box = $('adBox');
   tabs.innerHTML = ''; box.innerHTML = ''; show('admin');
-  [['reports', 'adReports'], ['posts', 'adPosts'], ['stories', 'adStories']].forEach(function (x) {
+  [['reports', 'adReports'], ['posts', 'adPosts'], ['stories', 'adStories'], ['banned', 'adBanned']].forEach(function (x) {
     const b = adEl('button', 'chip' + (x[0] === tab ? ' on' : ''), t(x[1])); b.onclick = function () { window.fbAdmin(x[0]); }; tabs.appendChild(b);
   });
   let docs;
@@ -3090,12 +3106,14 @@ window.fbAdmin = async function (tab) {
   docs.forEach(function (d) {
     const o = d.data(), card = adEl('div', 'card'), who = adEl('b');
     who.style.display = 'block'; card.appendChild(who); box.appendChild(card);
-    if (tab !== 'reports') { adName(who, t(tab === 'posts' ? 'adPosts' : 'adStories'), o.uid); adItem(card, tab, d.id, o); return; }
+    if (tab === 'banned') { adName(who, t('adBanned'), d.id); adBanBtn(card, d.id); return; }
+    if (tab !== 'reports') { adBanBtn(card, o.uid); adName(who, t(tab === 'posts' ? 'adPosts' : 'adStories'), o.uid); adItem(card, tab, d.id, o); return; }
     adName(who, t('adAgainst'), o.reportedUid);
     const by = adEl('div', 'note'); card.appendChild(by); adName(by, t('adBy'), o.reporter);
     card.appendChild(adEl('div', 'note', String(o.reason || '') + (o.at ? ' · ' + o.at.toDate().toLocaleString() : '')));
     (o.messages || []).forEach(function (m) { card.appendChild(adEl('div', '', (m.by === 'reporter' ? t('adBy') : t('adAgainst')) + ': ' + m.text)); });
     const item = adEl('div'); card.appendChild(item);
+    adBanBtn(card, o.reportedUid);
     if (o.postId) (async function () {
       for (const col of ['posts', 'stories']) {
         const sn = await getDoc(doc(db, col, o.postId));
@@ -3293,6 +3311,14 @@ function showStory() {
   const mine = !!(me && x.uid === me.uid) && !sv.single;
   $('svDel').style.display = mine ? 'inline-block' : 'none';
   $('svAdd').style.display = mine ? 'inline-block' : 'none';
+  $('svRep').style.display = (me && x.uid !== me.uid) ? 'inline-block' : 'none';
+  $('svRep').setAttribute('aria-label', t('reportPost'));
+  $('svRep').onclick = function () {
+    clearTimeout(sv.timer);
+    if (!confirm(t('reportPostQ'))) { showStory(); return; }
+    addDoc(collection(db, 'reports'), { reporter: me.uid, reportedUid: x.uid, reportedName: x.name || '', postId: x.id, reason: 'post', at: serverTimestamp() })
+      .then(function () { alert(t('postReported')); showStory(); }).catch(function (e) { alert(t('sendFail') + ' (' + (e.code || e.message) + ')'); showStory(); });
+  };
   bindActions(x);
   $('svAdd').onclick = function () { window.fbStoryClose(); window.fbNewPostOpen('home', 'story'); };
   $('svDel').onclick = function () {
@@ -3934,6 +3960,9 @@ Object.assign(T.hi, { wnTitle: '🏅 विनर लिस्ट', wnOpen: '�
 Object.assign(T.en, { gsScoreT: 'Score', gsThis: 'This week' });
 Object.assign(T.gu, { gsScoreT: 'સ્કોર', gsThis: 'આ અઠવાડિયું' });
 Object.assign(T.hi, { gsScoreT: 'स्कोर', gsThis: 'इस हफ़्ते' });
+Object.assign(T.en, { adBan: 'Ban user', adUnban: 'Remove ban', adBanned: 'Banned', adBanQ: 'Ban this user? They will not be able to post, comment, message or call.' });
+Object.assign(T.gu, { adBan: 'User ને બંધ કરો', adUnban: 'Ban હટાવો', adBanned: 'બંધ કરેલા', adBanQ: 'આ user ને બંધ કરવા છે? એ post, comment, message કે call નહીં કરી શકે.' });
+Object.assign(T.hi, { adBan: 'User को बंद करें', adUnban: 'Ban हटाएँ', adBanned: 'बंद किए गए', adBanQ: 'इस user को बंद करें? वह post, comment, message या call नहीं कर सकेगा।' });
 var GNAMES = { ttt: ['❌⭕', 'gTtt'], mem: ['🧠', 'gMem'], g2048: ['🔢', 'g2048'] };
 function gsWeekId() { var d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function gsLoad() {

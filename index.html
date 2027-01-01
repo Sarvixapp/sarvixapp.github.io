@@ -835,6 +835,7 @@
   <button type="button" class="btn m3done" onclick="show('home')">✓ <span data-i18n="doneT"></span></button>
   <div class="card">
     <div class="row"><span id="acctTxt"></span><button class="chip" id="acctBtn" onclick="fbToggleAuth()"></button></div>
+    <div class="row"><span data-i18n="gChange"></span><button class="chip" data-i18n="authSetBtn" onclick="window.fbChangePassword && fbChangePassword()"></button></div>
     <div class="row" id="setPassRow" style="display:none"><span data-i18n="authSetPass"></span><button class="chip" data-i18n="authSetBtn" onclick="fbSetPassword()"></button></div>
     <div class="row" id="adminRow" style="display:none"><span data-i18n="adTitle"></span><button class="chip" data-i18n="adOpen" onclick="fbAdmin()"></button></div>
     <div class="row"><span data-i18n="name"></span><input type="text" id="setName" data-i18n-ph="namePh" oninput="saveSettings()"></div>
@@ -1212,6 +1213,8 @@
 <div id="authBg">
   <form class="card authBox" novalidate onsubmit="event.preventDefault(); if (window.fbAuthSubmit) fbAuthSubmit()">
     <h1 id="authTitle" data-i18n="authLogin">Log in</h1>
+    <button type="button" class="btn" style="background:var(--ac-soft);color:var(--ac-ink)" data-i18n="signIn" onclick="if (window.fbToggleAuth) fbToggleAuth()"></button>
+    <p class="note" style="text-align:center" data-i18n="gNewHint"></p>
     <input type="text" id="auNick" class="sbox" maxlength="21" autocapitalize="off" autocomplete="username" spellcheck="false" data-i18n-ph="nickLbl" oninput="nickClean(this)">
     <input type="text" id="auName" class="sbox" maxlength="20" autocomplete="given-name" data-i18n-ph="authName" style="display:none">
     <input type="text" id="auLast" class="sbox" maxlength="20" autocomplete="family-name" data-i18n-ph="authLast" style="display:none">
@@ -1220,8 +1223,8 @@
     <p class="note" id="authHint" data-i18n="authKeep" style="display:none"></p>
     <div class="note" id="authMsg" role="alert" style="min-height:20px;color:#c0264b"></div>
     <button type="submit" class="btn" id="authBtn" data-i18n="authLogin">Log in</button>
-    <button type="button" class="authLink" id="authSwitch" data-i18n="authToNew" onclick="authMode()">Create new account</button>
-    <button type="button" class="btn" style="background:var(--ac-soft);color:var(--ac-ink)" data-i18n="signIn" onclick="if (window.fbToggleAuth) fbToggleAuth()"></button>
+    <button type="button" class="authLink" id="authSwitch" style="display:none" data-i18n="authToNew" onclick="authMode()">Create new account</button>
+    
     <p class="note" style="text-align:center;margin-top:10px"><a href="privacy.html" style="color:var(--ac)">Privacy Policy</a> · <a href="safety.html" style="color:var(--ac)">Child Safety</a></p>
   </form>
 </div>
@@ -1240,6 +1243,18 @@ function authMode() {
 /* someone already signed in on this phone: do not flash the login page */
 try { if (localStorage.getItem('signedIn')) document.getElementById('authBg').classList.add('off'); } catch (e) {}
 </script>
+
+<!-- every account needs Google and a password -->
+<div id="linkBg" style="display:none;position:fixed;inset:0;z-index:101;overflow-y:auto;padding:20px;background:linear-gradient(160deg,#17123a,#4b2a86)">
+  <div class="card authBox" style="margin:auto">
+    <h1 id="linkTitle"></h1>
+    <p class="note" id="linkHint"></p>
+    <input type="password" id="linkPass" class="sbox" autocomplete="new-password">
+    <div class="note" id="linkMsg" role="alert" style="min-height:20px;color:#c0264b"></div>
+    <button type="button" class="btn" id="linkBtn"></button>
+    <button type="button" class="btn" style="background:var(--ac-soft);color:var(--ac-ink)" data-i18n="signOut" onclick="window.fbToggleAuth && fbToggleAuth()"></button>
+  </div>
+</div>
 
 <!-- Choose a unique nickname -->
 <div id="nickBg">
@@ -2025,7 +2040,7 @@ applyAll();
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, deleteUser, EmailAuthProvider, linkWithCredential, reauthenticateWithCredential, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, deleteUser, EmailAuthProvider, linkWithCredential, linkWithPopup, updatePassword, reauthenticateWithCredential, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, orderBy, limit, getDocs, onSnapshot, serverTimestamp, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -2115,6 +2130,41 @@ window.fbAuthSubmit = async function () {
     if (signingUp) { signingUp = false; if (auth.currentUser) loadMe(auth.currentUser); }
   }
   btn.disabled = false;
+};
+const hasGoogle = () => !!me && me.providerData.some(function (p) { return p.providerId === 'google.com'; });
+/* after sign-in: Google must be connected, then a password for the username */
+function gate() {
+  const box = $('linkBg');
+  const mode = !me ? '' : !hasGoogle() ? 'link' : (myProfile.username && !hasPassword()) ? 'pass' : '';
+  box.style.display = mode ? 'flex' : 'none';
+  if (!mode) return;
+  $('linkTitle').textContent = t(mode === 'link' ? 'gLinkTitle' : 'gPassTitle');
+  $('linkHint').textContent = t(mode === 'link' ? 'gLinkHint' : 'authAsk');
+  $('linkPass').style.display = mode === 'pass' ? 'block' : 'none';
+  $('linkPass').value = ''; $('linkMsg').textContent = '';
+  const btn = $('linkBtn'); btn.disabled = false; btn.textContent = t(mode === 'link' ? 'gLinkBtn' : 'pfSave');
+  btn.onclick = async function () {
+    const pass = $('linkPass').value;
+    if (mode === 'pass' && pass.length < 6) { $('linkMsg').textContent = t('authShort'); return; }
+    btn.disabled = true;
+    try {
+      if (mode === 'link') await linkWithPopup(me, new GoogleAuthProvider());
+      else await linkWithCredential(me, EmailAuthProvider.credential(nickEmail(myProfile.username), pass));
+      window.fbRender(); gate();
+    } catch (e) {
+      console.log(e); btn.disabled = false;
+      $('linkMsg').textContent = /credential-already-in-use|email-already-in-use/.test(e.code || '') && mode === 'link' ? t('gUsed') : e.code === 'auth/requires-recent-login' ? t('authRelog') : authError(e);
+    }
+  };
+}
+/* forgot the old password: sign in with Google, then set a new one here */
+window.fbChangePassword = async function () {
+  if (!me || !hasPassword()) return;
+  const pass = prompt(t('authAsk'));
+  if (pass === null) return;
+  if (pass.length < 6) { alert(t('authShort')); return; }
+  try { await updatePassword(me, pass); alert(t('authDone')); }
+  catch (e) { console.log(e); alert(e.code === 'auth/requires-recent-login' ? t('authRelog') : authError(e)); }
 };
 window.fbSetPassword = async function () {
   if (!me || hasPassword()) return;
@@ -2289,6 +2339,7 @@ onAuthStateChanged(auth, function (u) {
   try { if (u) localStorage.setItem('signedIn', '1'); else localStorage.removeItem('signedIn'); } catch (e) {}
   if (u) { $('auPass').value = ''; if (!signingUp) $('authMsg').textContent = ''; }
   if (u && signingUp) return;   /* fbAuthSubmit loads the profile once it is saved */
+  if (!u) $('linkBg').style.display = 'none';
   loadMe(u);
 });
 
@@ -2313,7 +2364,8 @@ function loadMe(u) {
       window.__myName = myName(); window.__myFull = fullName(); if (window.setHello) setHello();
       window.fbRender();
       /* sign-up was cut off before the nickname was saved: save the login nickname now */
-      if (!myProfile.username && hasPassword() && u.email.endsWith(NICK_DOMAIN)) claimNick(u.email.slice(0, -NICK_DOMAIN.length)); else askNick();
+      if (!myProfile.username && hasPassword() && u.email.endsWith(NICK_DOMAIN)) claimNick(u.email.slice(0, -NICK_DOMAIN.length)).then(gate); else askNick();
+      gate();
     }).catch(function () { /* offline: do not block; the server still checks */ });
     listenBlocked(); listenChats(); listenSaved();
   } else {
@@ -2631,7 +2683,7 @@ window.fbNickSave = async function () {
   const btn = $('nickBtn'); btn.disabled = true; nickRun++; clearTimeout(nickTimer);
   const err = await claimNick($('nickIn').value);
   btn.disabled = false;
-  if (err) $('nickMsg').textContent = t(err); else $('nickBg').style.display = 'none';
+  if (err) $('nickMsg').textContent = t(err); else { $('nickBg').style.display = 'none'; gate(); }
 };
 const userCache = {};
 function getUser(uid) {
@@ -3963,6 +4015,9 @@ Object.assign(T.hi, { gsScoreT: 'स्कोर', gsThis: 'इस हफ़्�
 Object.assign(T.en, { adBan: 'Ban user', adUnban: 'Remove ban', adBanned: 'Banned', adBanQ: 'Ban this user? They will not be able to post, comment, message or call.' });
 Object.assign(T.gu, { adBan: 'User ને બંધ કરો', adUnban: 'Ban હટાવો', adBanned: 'બંધ કરેલા', adBanQ: 'આ user ને બંધ કરવા છે? એ post, comment, message કે call નહીં કરી શકે.' });
 Object.assign(T.hi, { adBan: 'User को बंद करें', adUnban: 'Ban हटाएँ', adBanned: 'बंद किए गए', adBanQ: 'इस user को बंद करें? वह post, comment, message या call नहीं कर सकेगा।' });
+Object.assign(T.en, { gNewHint: 'New here? Continue with Google. Old users can log in below.', gLinkTitle: 'Connect Google', gLinkHint: 'Every account must have Google connected. It gets you back in if you forget your password.', gLinkBtn: 'Connect Google', gUsed: 'This Google account is already used by another account. Pick a different one.', gPassTitle: 'Create a password', gChange: 'Change password' });
+Object.assign(T.gu, { gNewHint: 'નવા છો? Google થી આગળ વધો. જૂના user નીચેથી login કરે.', gLinkTitle: 'Google જોડો', gLinkHint: 'દરેક account સાથે Google જોડવું જરૂરી છે. Password ભૂલો તો એનાથી પાછા આવી શકશો.', gLinkBtn: 'Google જોડો', gUsed: 'આ Google account બીજા account માં વપરાયેલું છે. બીજું પસંદ કરો.', gPassTitle: 'Password બનાવો', gChange: 'Password બદલો' });
+Object.assign(T.hi, { gNewHint: 'नए हैं? Google से आगे बढ़ें। पुराने user नीचे से login करें।', gLinkTitle: 'Google जोड़ें', gLinkHint: 'हर account में Google जोड़ना ज़रूरी है। Password भूलने पर इसी से वापस आ सकेंगे।', gLinkBtn: 'Google जोड़ें', gUsed: 'यह Google account किसी और account में है। दूसरा चुनें।', gPassTitle: 'Password बनाएँ', gChange: 'Password बदलें' });
 var GNAMES = { ttt: ['❌⭕', 'gTtt'], mem: ['🧠', 'gMem'], g2048: ['🔢', 'g2048'] };
 function gsWeekId() { var d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function gsLoad() {

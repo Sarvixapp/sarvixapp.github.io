@@ -671,6 +671,29 @@
   .exhead h1 { margin: 0; }
   #wnTop { flex: none; min-height: 46px; padding: 0 16px; border-radius: 16px; background: #fff; color: var(--ac-ink); border: 1px solid var(--pr-line); box-shadow: var(--pr-shadow); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   body.dark #wnTop { background: #231f33; color: #eceaff; }
+
+/* home: stories on the left, three cards on the right */
+#home .homewrap { align-items: stretch; }
+#home #storyRail { position: static; max-height: 438px; overflow-y: auto; }
+#hcards { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+#hcards .hc { width: 100%; flex: none; position: relative; box-sizing: border-box; margin: 0; border: 0; border-radius: 22px; overflow: hidden; text-align: left; font: inherit; color: inherit; }
+#aiCard { display: flex; align-items: center; gap: 8px; min-height: 112px; padding: 10px 10px 10px 84px; cursor: pointer; }
+#aiCard .robot { height: 100px; max-width: 80px; }
+#aiCard .hcT { flex: 1; min-width: 0; } #aiCard b { font-size: 17px; } #aiCard small { display: block; font-size: 12.5px; opacity: .8; }
+.hcGo { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ac); color: #fff; display: grid; place-items: center; font-weight: 800; }
+#vibeCard { height: 196px; padding: 0; }
+#vibeCard img { position: absolute; left: 0; bottom: 0; height: 100%; max-width: 70%; object-fit: cover; object-position: center bottom; -webkit-mask-image: linear-gradient(90deg,#000 78%,transparent); mask-image: linear-gradient(90deg,#000 78%,transparent); }
+#vibeCard .vibeT { position: absolute; right: 10px; top: 36px; font-size: 27px; line-height: 1.1; font-style: italic; font-weight: 800; color: var(--ac); transform: rotate(-8deg); text-align: center; }
+#vibeCard .vibeP { position: absolute; right: 8px; bottom: 10px; background: #fff; color: #222; border-radius: 20px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; }
+#moodBtn.hc { display: block; min-height: 110px; padding: 14px; cursor: pointer; }
+#moodBtn .mh { display: block; font-size: 13px; }
+#moodBtn .mv { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+#moodBtn .mt { font-size: 21px; font-weight: 800; color: inherit; } #moodBtn .mi { font-size: 26px; }
+#moodBtn .chg { position: absolute; right: 10px; top: 10px; background: #fff; color: var(--ac); border-radius: 16px; padding: 5px 11px; font-size: 12.5px; font-weight: 700; }
+body.fullfeed #hcards { display: none !important; }
+/* simple theme, light: the lavender colours of the new design */
+body:not(.th-color):not(.th-motion):not(.dark) { --ac: #6a22e0; --ac-soft: #ebe3fd; --ac-2: #8b52f0; background: #f4f0fe; }
+body:not(.th-color):not(.th-motion):not(.dark) #hcards .hc { background: linear-gradient(135deg, #e4d9fc, #d2c2f8); color: #17123a; }
 </style>
 </head>
 <body class="onhome">
@@ -723,23 +746,32 @@
 </div>
 
 <div id="home" class="screen active">
-  <div class="hero2">
-    <div class="heroCard">
-      <img class="robot" src="icons/robot.png" alt="">
-      <div class="ht">
-        <b id="hello"></b>
-        <p data-i18n="heroSub"></p>
-        <button class="heroBtn" onclick="openAi()"><span data-i18n="heroBtn"></span></button>
-      </div>
-    </div>
-    <button id="moodBtn" class="moodcard" aria-label="mood" onclick="document.getElementById('sheetBg').style.display='block'"><span class="ml" data-i18n="moodLbl"></span><span class="mi">🙂</span><span class="mt">⌄</span></button>
-  </div>
   <div class="sec"><i></i><b data-i18n="storiesT"></b><button class="seeall" id="maxBtn" aria-label="full screen" onclick="toggleFull()"><svg viewBox="0 0 24 24" class="ico"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <div class="homewrap">
     <div id="storyRail">
       <div class="st add" id="myStory"></div>
       <div id="railList" style="display:contents"></div>
     </div>
+    <div id="hcards">
+      <button type="button" class="heroCard hc" id="aiCard" onclick="openAi()">
+        <img class="robot" src="icons/robot.png" alt="">
+        <span class="hcT"><b>AI Assistant</b><small data-i18n="aiAsk"></small></span>
+        <span class="hcGo">→</span>
+      </button>
+      <div class="heroCard hc" id="vibeCard">
+        <img src="icons/vibes-boy.png" alt="">
+        <b class="vibeT">Good<br>Vibes!</b>
+        <span class="vibeP"><span data-i18n="keepSmile"></span> 💜</span>
+      </div>
+      <button type="button" id="moodBtn" class="moodcard hc" onclick="document.getElementById('sheetBg').style.display='block'">
+        <span class="mh">💜 <span data-i18n="moodLbl"></span></span>
+        <span class="mv"><span class="mt">—</span> <span class="mi">🙂</span></span>
+        <span class="chg" data-i18n="moodChange"></span>
+      </button>
+      <b id="hello" hidden></b>
+    </div>
+  </div>
+  <div class="sec"><i></i><b data-i18n="postsT"></b></div>
     <div class="homemain">
       <div class="card" id="homeLogin" style="display:none">
         <p data-i18n="postLoginMsg"></p>
@@ -1634,7 +1666,7 @@ function pickMood(emoji, mname) {
   if (loadSettings().saveHist) { var h = loadHist(); h.push(emoji); saveHist(h); renderHist(); }
   curMood = emoji;
   var mi = document.querySelector('#moodBtn .mi'); if (mi) mi.textContent = emoji;
-  var mtx = document.querySelector('#moodBtn .mt'); if (mtx && mname) mtx.textContent = mname + ' ⌄';
+  var mtx = document.querySelector('#moodBtn .mt'); if (mtx && mname) mtx.textContent = mname;
   show('reels');
   startReels();
 }
@@ -2040,6 +2072,18 @@ Object.assign(T.en, { adTitle: 'Admin', adOpen: 'Open', adReports: 'Reports', ad
 Object.assign(T.gu, { adTitle: 'એડમિન', adOpen: 'ખોલો', adReports: 'રિપોર્ટ', adPosts: 'પોસ્ટ', adStories: 'સ્ટોરી', adNone: 'અહીં કંઈ નથી.', adRules: 'લોડ ન થયું. પહેલાં Firebase માં નવી firestore.rules Publish કરો.', adDel: 'કાઢો', adDelQ: 'આ બધા માટે કાઢી નાખવું છે? પાછું નહીં આવે.', adDone: 'રિપોર્ટ બંધ કરો', adBy: 'રિપોર્ટ કરનાર', adAgainst: 'કોની સામે', adGone: 'આ પોસ્ટ પહેલેથી કાઢેલી છે.' });
 Object.assign(T.hi, { adTitle: 'एडमिन', adOpen: 'खोलें', adReports: 'रिपोर्ट', adPosts: 'पोस्ट', adStories: 'स्टोरी', adNone: 'यहाँ कुछ नहीं है।', adRules: 'लोड नहीं हुआ। पहले Firebase में नई firestore.rules Publish करें।', adDel: 'हटाएँ', adDelQ: 'इसे सबके लिए हटाना है? वापस नहीं आएगा।', adDone: 'रिपोर्ट बंद करें', adBy: 'रिपोर्ट करने वाला', adAgainst: 'किसके खिलाफ़', adGone: 'यह पोस्ट पहले ही हटाई जा चुकी है।' });
 
+Object.assign(T.en, { gsScoreT: 'Score', gsThis: 'This week' });
+Object.assign(T.gu, { gsScoreT: 'સ્કોર', gsThis: 'આ અઠવાડિયું' });
+Object.assign(T.hi, { gsScoreT: 'स्कोर', gsThis: 'इस हफ़्ते' });
+Object.assign(T.en, { adBan: 'Ban user', adUnban: 'Remove ban', adBanned: 'Banned', adBanQ: 'Ban this user? They will not be able to post, comment, message or call.' });
+Object.assign(T.gu, { adBan: 'User ને બંધ કરો', adUnban: 'Ban હટાવો', adBanned: 'બંધ કરેલા', adBanQ: 'આ user ને બંધ કરવા છે? એ post, comment, message કે call નહીં કરી શકે.' });
+Object.assign(T.hi, { adBan: 'User को बंद करें', adUnban: 'Ban हटाएँ', adBanned: 'बंद किए गए', adBanQ: 'इस user को बंद करें? वह post, comment, message या call नहीं कर सकेगा।' });
+Object.assign(T.en, { gNewHint: 'New here? Continue with Google. Old users can log in above.', gLinkTitle: 'Connect Google', gLinkHint: 'Every account must have Google connected. It gets you back in if you forget your password.', gLinkBtn: 'Connect Google', gUsed: 'This Google account is already used by another account. Pick a different one.', gPassTitle: 'Create a password', gChange: 'Change password' });
+Object.assign(T.gu, { gNewHint: 'નવા છો? Google થી આગળ વધો. જૂના user ઉપરથી login કરે.', gLinkTitle: 'Google જોડો', gLinkHint: 'દરેક account સાથે Google જોડવું જરૂરી છે. Password ભૂલો તો એનાથી પાછા આવી શકશો.', gLinkBtn: 'Google જોડો', gUsed: 'આ Google account બીજા account માં વપરાયેલું છે. બીજું પસંદ કરો.', gPassTitle: 'Password બનાવો', gChange: 'Password બદલો' });
+Object.assign(T.hi, { gNewHint: 'नए हैं? Google से आगे बढ़ें। पुराने user ऊपर से login करें।', gLinkTitle: 'Google जोड़ें', gLinkHint: 'हर account में Google जोड़ना ज़रूरी है। Password भूलने पर इसी से वापस आ सकेंगे।', gLinkBtn: 'Google जोड़ें', gUsed: 'यह Google account किसी और account में है। दूसरा चुनें।', gPassTitle: 'Password बनाएँ', gChange: 'Password बदलें' });
+Object.assign(T.en, { aiAsk: 'Ask anything…', keepSmile: 'Keep smiling', moodChange: 'Change', postsT: 'Posts' });
+Object.assign(T.gu, { aiAsk: 'કંઈ પણ પૂછો…', keepSmile: 'હસતા રહો', moodChange: 'બદલો', postsT: 'પોસ્ટ' });
+Object.assign(T.hi, { aiAsk: 'कुछ भी पूछें…', keepSmile: 'मुस्कुराते रहें', moodChange: 'बदलें', postsT: 'पोस्ट' });
 applyAll();
 </script>
 
@@ -4014,15 +4058,6 @@ Object.assign(T.hi, { gsWeek: 'इस हफ़्ते का स्कोर'
 Object.assign(T.en, { wnTitle: '🏅 Winner list', wnOpen: '🏅 Winner list', wnAll: 'All games', wnPick: 'Choose a game', wnEver: 'All time', wnNone: 'No winners yet. Win a game to be the first.', wnLoad: 'Loading…', wnRules: 'The winner list is not switched on yet.', wnWins: 'wins' });
 Object.assign(T.gu, { wnTitle: '🏅 વિનર લિસ્ટ', wnOpen: '🏅 વિનર લિસ્ટ', wnAll: 'બધી ગેમ', wnPick: 'ગેમ પસંદ કરો', wnEver: 'અત્યાર સુધીનું', wnNone: 'હજી કોઈ વિનર નથી. ગેમ જીતીને પહેલા બનો.', wnLoad: 'લોડ થાય છે…', wnRules: 'વિનર લિસ્ટ હજી ચાલુ કર્યું નથી.', wnWins: 'જીત' });
 Object.assign(T.hi, { wnTitle: '🏅 विनर लिस्ट', wnOpen: '🏅 विनर लिस्ट', wnAll: 'सभी गेम', wnPick: 'गेम चुनें', wnEver: 'अब तक का', wnNone: 'अभी कोई विनर नहीं। गेम जीतकर पहले बनें।', wnLoad: 'लोड हो रहा है…', wnRules: 'विनर लिस्ट अभी चालू नहीं हुई है।', wnWins: 'जीत' });
-Object.assign(T.en, { gsScoreT: 'Score', gsThis: 'This week' });
-Object.assign(T.gu, { gsScoreT: 'સ્કોર', gsThis: 'આ અઠવાડિયું' });
-Object.assign(T.hi, { gsScoreT: 'स्कोर', gsThis: 'इस हफ़्ते' });
-Object.assign(T.en, { adBan: 'Ban user', adUnban: 'Remove ban', adBanned: 'Banned', adBanQ: 'Ban this user? They will not be able to post, comment, message or call.' });
-Object.assign(T.gu, { adBan: 'User ને બંધ કરો', adUnban: 'Ban હટાવો', adBanned: 'બંધ કરેલા', adBanQ: 'આ user ને બંધ કરવા છે? એ post, comment, message કે call નહીં કરી શકે.' });
-Object.assign(T.hi, { adBan: 'User को बंद करें', adUnban: 'Ban हटाएँ', adBanned: 'बंद किए गए', adBanQ: 'इस user को बंद करें? वह post, comment, message या call नहीं कर सकेगा।' });
-Object.assign(T.en, { gNewHint: 'New here? Continue with Google. Old users can log in above.', gLinkTitle: 'Connect Google', gLinkHint: 'Every account must have Google connected. It gets you back in if you forget your password.', gLinkBtn: 'Connect Google', gUsed: 'This Google account is already used by another account. Pick a different one.', gPassTitle: 'Create a password', gChange: 'Change password' });
-Object.assign(T.gu, { gNewHint: 'નવા છો? Google થી આગળ વધો. જૂના user ઉપરથી login કરે.', gLinkTitle: 'Google જોડો', gLinkHint: 'દરેક account સાથે Google જોડવું જરૂરી છે. Password ભૂલો તો એનાથી પાછા આવી શકશો.', gLinkBtn: 'Google જોડો', gUsed: 'આ Google account બીજા account માં વપરાયેલું છે. બીજું પસંદ કરો.', gPassTitle: 'Password બનાવો', gChange: 'Password બદલો' });
-Object.assign(T.hi, { gNewHint: 'नए हैं? Google से आगे बढ़ें। पुराने user ऊपर से login करें।', gLinkTitle: 'Google जोड़ें', gLinkHint: 'हर account में Google जोड़ना ज़रूरी है। Password भूलने पर इसी से वापस आ सकेंगे।', gLinkBtn: 'Google जोड़ें', gUsed: 'यह Google account किसी और account में है। दूसरा चुनें।', gPassTitle: 'Password बनाएँ', gChange: 'Password बदलें' });
 var GNAMES = { ttt: ['❌⭕', 'gTtt'], mem: ['🧠', 'gMem'], g2048: ['🔢', 'g2048'] };
 function gsWeekId() { var d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function gsLoad() {

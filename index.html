@@ -714,6 +714,40 @@ body:not(.th-color):not(.th-motion):not(.dark) #hcards .hc { background: linear-
 .mqGrid img { display: block; width: 100%; } .mqGrid b { display: block; font-size: 13px; margin-top: 3px; }
 #mqBtn { position: sticky; bottom: 0; display: block; width: 100%; max-width: 420px; margin: 12px auto 0; border: 0; border-radius: 30px; padding: 14px; font-size: 17px; font-weight: 800; color: #fff; background: linear-gradient(90deg,#5b16d6,#8b52f0); cursor: pointer; }
 #mqBtn:disabled { opacity: .55; }
+
+/* AI and mood cards, styled after the new design */
+#aiCard { min-height: 124px; padding-left: 100px; }
+#aiCard::before { content: ''; position: absolute; left: -30px; bottom: -46px; width: 170px; height: 92px; border-radius: 50%; background: var(--ac); opacity: .13; }
+#aiCard .robot { height: 114px; max-width: 96px; left: 4px; }
+#aiCard b { font-size: 19px; font-weight: 800; } #aiCard small { font-size: 13px; margin-top: 4px; }
+#aiCard .hcT { position: relative; }
+.hcGo { box-shadow: 0 4px 10px rgba(0,0,0,.18); }
+#moodBtn.hc { min-height: 124px; padding: 16px 12px 16px 70px; }
+#moodBtn::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: var(--ac); opacity: .18; pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 46' preserveAspectRatio='none'%3E%3Cpath d='M0 24C50 0 95 40 150 28S250 0 300 16V46H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 46' preserveAspectRatio='none'%3E%3Cpath d='M0 24C50 0 95 40 150 28S250 0 300 16V46H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+#moodBtn .mHeart { position: absolute; left: 16px; top: 20px; width: 42px; height: 42px; fill: var(--ac); filter: drop-shadow(0 4px 5px rgba(0,0,0,.22)); }
+#moodBtn .mh { display: block; font-size: 13.5px; font-weight: 600; margin-top: 12px; }
+#moodBtn .mv { margin-top: 2px; flex-wrap: wrap; } #moodBtn .mt { font-size: 22px; }
+#moodBtn .chg { box-shadow: 0 3px 8px rgba(0,0,0,.1); }
+
+/* extra polish for the AI and mood cards */
+body:not(.th-color):not(.th-motion):not(.dark) #hcards #aiCard, body:not(.th-color):not(.th-motion):not(.dark) #hcards #moodBtn {
+  background: radial-gradient(circle at 85% 0%, rgba(255,255,255,.75), transparent 55%), linear-gradient(135deg, #ede5fd 0%, #d9caf9 55%, #c6b0f6 100%);
+  border: 1.5px solid rgba(255,255,255,.9); box-shadow: 0 10px 22px rgba(106,34,224,.18), inset 0 1px 0 #fff; }
+#aiCard::after { content: '✦'; position: absolute; left: 88px; top: 10px; font-size: 18px; color: var(--ac); opacity: .55; text-shadow: 150px 78px 0 currentColor; pointer-events: none; }
+#aiCard::before { opacity: .18; }
+#aiCard .robot { filter: drop-shadow(0 6px 8px rgba(61,31,208,.3)); }
+#aiCard b { color: #1b1148; } body.dark #aiCard b { color: #eceaff; }
+#aiCard .hcGo { width: 38px; height: 38px; font-size: 19px; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border: 2px solid rgba(255,255,255,.85); box-shadow: 0 6px 14px rgba(106,34,224,.4); }
+#moodBtn::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: var(--ac); opacity: .1; pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M0 20C60 50 100 0 170 14S260 44 300 26V60H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M0 20C60 50 100 0 170 14S260 44 300 26V60H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+#moodBtn .mHeart { left: 13px; top: 24px; width: 46px; height: 46px; padding: 0; filter: drop-shadow(0 6px 7px rgba(106,34,224,.4)); }
+#moodBtn .mt::after { content: ''; display: block; width: 34px; height: 4px; border-radius: 4px; background: var(--ac); opacity: .6; margin-top: 2px; }
+#moodBtn .mi { font-size: 30px; }
+#moodBtn .chg { padding: 6px 14px; border: 1px solid rgba(106,34,224,.25); }
+#hcards #aiCard { padding-left: 96px; padding-right: 8px; gap: 4px; }
+#aiCard b { font-size: 17px; white-space: nowrap; letter-spacing: -.3px; }
+#aiCard .hcGo { width: 32px; height: 32px; font-size: 17px; }
 </style>
 </head>
 <body class="onhome">
@@ -785,7 +819,8 @@ body:not(.th-color):not(.th-motion):not(.dark) #hcards .hc { background: linear-
         <span class="vibeP"><span data-i18n="keepSmile"></span> 💜</span>
       </div>
       <button type="button" id="moodBtn" class="moodcard hc" onclick="document.getElementById('sheetBg').style.display='block'">
-        <span class="mh">💜 <span data-i18n="moodLbl"></span></span>
+        <svg class="mHeart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-9.5-5.6-9.5-12.2C2.5 5.6 5 3.5 7.6 3.5c1.9 0 3.5 1 4.4 2.6.9-1.6 2.5-2.6 4.4-2.6 2.6 0 5.100 2.100 5.100 5.300C21.500 15.400 12 21 12 21z"/></svg>
+        <span class="mh" data-i18n="moodLbl"></span>
         <span class="mv"><span class="mt">—</span> <span class="mi">🙂</span></span>
         <span class="chg" data-i18n="moodChange"></span>
       </button>

@@ -674,7 +674,7 @@
 
 /* home: stories on the left, three cards on the right */
 #home .homewrap { align-items: stretch; }
-#home #storyRail { position: static; max-height: 496px; overflow-y: auto; }
+#home #storyRail { position: static; max-height: 580px; overflow-y: auto; }
 #hcards { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 #hcards .hc { width: 100%; flex: none; position: relative; box-sizing: border-box; margin: 0; border: 0; border-radius: 22px; overflow: hidden; text-align: left; font: inherit; color: inherit; }
 #aiCard { display: flex; align-items: center; gap: 8px; min-height: 112px; padding: 10px 10px 10px 84px; cursor: pointer; }
@@ -691,6 +691,10 @@
 #moodBtn .mt { font-size: 21px; font-weight: 800; color: inherit; } #moodBtn .mi { font-size: 26px; }
 #moodBtn .chg { position: absolute; right: 10px; top: 10px; background: #fff; color: var(--ac); border-radius: 16px; padding: 5px 11px; font-size: 12.5px; font-weight: 700; }
 body.fullfeed #hcards { display: none !important; }
+#vibeCard #vibePic { display: none; }
+#hcards #vibeCard.pic { height: auto; background: none; }
+#vibeCard.pic > * { display: none; }
+#vibeCard.pic #vibePic { display: block; position: static; width: 100%; max-width: 100%; height: auto; -webkit-mask-image: none; mask-image: none; border-radius: 22px; }
 #hcards #feedBtn { min-height: 48px; text-align: center; font-size: 16px; font-weight: 800; cursor: pointer; }
 /* simple theme, light: the lavender colours of the new design */
 body:not(.th-color):not(.th-motion):not(.dark) { --ac: #6a22e0; --ac-soft: #ebe3fd; --ac-2: #8b52f0; background: #f4f0fe; }
@@ -776,6 +780,7 @@ body:not(.th-color):not(.th-motion):not(.dark) #hcards .hc { background: linear-
       </button>
       <div class="heroCard hc" id="vibeCard">
         <img src="icons/vibes-boy.png" alt="">
+        <img id="vibePic" alt="">
         <b class="vibeT">Good<br>Vibes!</b>
         <span class="vibeP"><span data-i18n="keepSmile"></span> 💜</span>
       </div>
@@ -1703,7 +1708,15 @@ function moodName(e) {
   for (var i = 0; i < ALL.length; i++) if (ALL[i][0] === e) return ALL[i][li];
   return '';
 }
+/* Good Vibes card follows the chosen mood; moods without a picture keep the usual card */
+var VIBE_PICS = { '😄': 'happy', '😢': 'sad', '😡': 'angry', '😴': 'tired', '🤩': 'excited', '😌': 'relaxed', '😎': 'confident', '😟': 'worried', '😔': 'lonely', '💪': 'motivated', '😒': 'bored', '🥰': 'romantic' };
+function showVibe(emoji) {
+  var card = document.getElementById('vibeCard'), pic = document.getElementById('vibePic'), n = VIBE_PICS[emoji];
+  if (n) { pic.src = 'icons/vibe/' + n + '.jpg'; pic.alt = moodName(emoji); }
+  card.classList.toggle('pic', !!n);
+}
 function pickMood(emoji, mname) {
+  showVibe(emoji);
   if (loadSettings().saveHist) { var h = loadHist(); h.push(emoji); saveHist(h); renderHist(); }
   curMood = emoji;
   var mi = document.querySelector('#moodBtn .mi'); if (mi) mi.textContent = emoji;

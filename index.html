@@ -1712,7 +1712,7 @@ function moodName(e) {
 var VIBE_PICS = { '😄': 'happy', '😢': 'sad', '😡': 'angry', '😴': 'tired', '🤩': 'excited', '😌': 'relaxed', '😎': 'confident', '😟': 'worried', '😔': 'lonely', '💪': 'motivated', '😒': 'bored', '🥰': 'romantic' };
 function showVibe(emoji) {
   var card = document.getElementById('vibeCard'), pic = document.getElementById('vibePic'), n = VIBE_PICS[emoji];
-  if (n) { pic.src = 'icons/vibe/' + n + '.jpg'; pic.alt = moodName(emoji); }
+  if (n) { pic.src = 'icons/vibe/' + n + '.jpg?v=2'; pic.alt = moodName(emoji); }
   card.classList.toggle('pic', !!n);
 }
 function pickMood(emoji, mname) {

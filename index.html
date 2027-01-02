@@ -674,7 +674,7 @@
 
 /* home: stories on the left, three cards on the right */
 #home .homewrap { align-items: stretch; }
-#home #storyRail { position: static; max-height: 438px; overflow-y: auto; }
+#home #storyRail { position: static; max-height: 496px; overflow-y: auto; }
 #hcards { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 #hcards .hc { width: 100%; flex: none; position: relative; box-sizing: border-box; margin: 0; border: 0; border-radius: 22px; overflow: hidden; text-align: left; font: inherit; color: inherit; }
 #aiCard { display: flex; align-items: center; gap: 8px; min-height: 112px; padding: 10px 10px 10px 84px; cursor: pointer; }
@@ -691,9 +691,25 @@
 #moodBtn .mt { font-size: 21px; font-weight: 800; color: inherit; } #moodBtn .mi { font-size: 26px; }
 #moodBtn .chg { position: absolute; right: 10px; top: 10px; background: #fff; color: var(--ac); border-radius: 16px; padding: 5px 11px; font-size: 12.5px; font-weight: 700; }
 body.fullfeed #hcards { display: none !important; }
+#hcards #feedBtn { min-height: 48px; text-align: center; font-size: 16px; font-weight: 800; cursor: pointer; }
 /* simple theme, light: the lavender colours of the new design */
 body:not(.th-color):not(.th-motion):not(.dark) { --ac: #6a22e0; --ac-soft: #ebe3fd; --ac-2: #8b52f0; background: #f4f0fe; }
 body:not(.th-color):not(.th-motion):not(.dark) #hcards .hc { background: linear-gradient(135deg, #e4d9fc, #d2c2f8); color: #17123a; }
+
+/* full-page mood picker */
+#sheetBg { bottom: 62px; background: #f4f0fe; z-index: 10; }
+#sheetBg #sheet { position: absolute; inset: 0; max-height: none; border-radius: 0; overflow-y: auto; background: #f4f0fe; color: #17123a; padding: 8px 14px 14px; text-align: center; }
+#sheetBg #sheet::before { display: none; }
+.mqTop { display: flex; justify-content: space-between; align-items: center; max-width: 460px; margin: 0 auto; }
+.mqLogo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; } .mqLogo img { width: 30px; height: 30px; border-radius: 8px; }
+.mqHero { display: block; width: 100%; max-width: 420px; margin: 4px auto 0; border-radius: 22px; }
+#sheet h2 { margin: 10px 0 2px; font-size: 21px; color: #17123a; text-shadow: none; } #sheet p { margin: 0 0 10px; font-size: 13.5px; color: #4d4870; }
+.mqGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; max-width: 460px; margin: 0 auto; }
+.mqGrid button { border: 2px solid transparent; border-radius: 18px; padding: 0 0 6px; overflow: hidden; font: inherit; color: #17123a; cursor: pointer; }
+.mqGrid button.on { border-color: #6a22e0; box-shadow: 0 0 0 3px rgba(106,34,224,.3); }
+.mqGrid img { display: block; width: 100%; } .mqGrid b { display: block; font-size: 13px; margin-top: 3px; }
+#mqBtn { position: sticky; bottom: 0; display: block; width: 100%; max-width: 420px; margin: 12px auto 0; border: 0; border-radius: 30px; padding: 14px; font-size: 17px; font-weight: 800; color: #fff; background: linear-gradient(90deg,#5b16d6,#8b52f0); cursor: pointer; }
+#mqBtn:disabled { opacity: .55; }
 </style>
 </head>
 <body class="onhome">
@@ -768,6 +784,7 @@ body:not(.th-color):not(.th-motion):not(.dark) #hcards .hc { background: linear-
         <span class="mv"><span class="mt">—</span> <span class="mi">🙂</span></span>
         <span class="chg" data-i18n="moodChange"></span>
       </button>
+      <button type="button" id="feedBtn" class="hc" onclick="openReels()">▶ <span data-i18n="setFeed"></span></button>
       <b id="hello" hidden></b>
     </div>
   </div>
@@ -1323,10 +1340,14 @@ try { if (localStorage.getItem('signedIn')) document.getElementById('authBg').cl
 </div>
 
 <!-- All emojis -->
-<div id="sheetBg" onclick="closeSheet(event)">
+<div id="sheetBg">
   <div id="sheet">
-    <div class="top"><b data-i18n="pickMood"></b><button class="close" onclick="closeSheet()">✕</button></div>
-    <div class="allgrid" id="allgrid"></div>
+    <div class="mqTop"><span class="mqLogo"><img src="icons/icon-192.png?v=2" alt=""> Sarvix</span><button class="close" aria-label="close" onclick="closeSheet()">✕</button></div>
+    <img class="mqHero" src="icons/mood/hero.jpg" alt="">
+    <h2 data-i18n="mqTitle"></h2>
+    <p data-i18n="mqSub"></p>
+    <div id="allgrid" class="mqGrid"></div>
+    <button type="button" id="mqBtn" disabled onclick="confirmMood()">✦ <span data-i18n="mqBtn"></span></button>
   </div>
 </div>
 
@@ -1623,6 +1644,22 @@ function go(id) {
 document.addEventListener('click', function () { document.getElementById('menu').style.display = 'none'; document.getElementById('langMenu').style.display = 'none'; });
 
 /* ---------- Build moods and emoji grid ---------- */
+var MOOD12 = [
+  ['😄','Happy','ખુશ','खुश','happy','#fcefc5'],
+  ['😢','Sad','ઉદાસ','उदास','sad','#d6e1fd'],
+  ['😡','Angry','ગુસ્સો','गुस्सा','angry','#fccdd7'],
+  ['😴','Tired','થાકેલા','थका हुआ','tired','#dcdcff'],
+  ['🤩','Excited','ઉત્સાહિત','उत्साहित','excited','#f7ddf8'],
+  ['😌','Relaxed','શાંત','शांत','relaxed','#e7f5de'],
+  ['😎','Confident','આત્મવિશ્વાસ','आत्मविश्वास','confident','#e7d7fe'],
+  ['😟','Worried','ચિંતિત','चिंतित','worried','#e3e0fb'],
+  ['😔','Lonely','એકલા','अकेला','lonely','#d3cdfb'],
+  ['💪','Motivated','પ્રેરિત','प्रेरित','motivated','#def5fb'],
+  ['😒','Bored','કંટાળો','ऊबा हुआ','bored','#fbeae2'],
+  ['🥰','Romantic','રોમેન્ટિક','रोमांटिक','romantic','#fdddec']
+];
+var moodSel = null;
+function confirmMood() { if (!moodSel) return; var li = LANGIDX[L()]; closeSheet(); pickMood(moodSel[0], moodSel[li]); }
 function buildMoods() {
   var li = LANGIDX[L()];
   var box = document.getElementById('moods');
@@ -1641,10 +1678,13 @@ function buildMoods() {
   box.appendChild(more); }
 
   var grid = document.getElementById('allgrid'); grid.innerHTML = '';
-  ALL.forEach(function (it) {
-    var d = document.createElement('div');
-    d.innerHTML = it[0] + '<small>' + it[li] + '</small>';
-    d.onclick = function () { closeSheet(); pickMood(it[0], it[li]); };
+  MOOD12.forEach(function (m) {
+    var d = document.createElement('button');
+    d.type = 'button'; d.style.background = m[5];
+    d.className = moodSel === m ? 'on' : '';
+    d.setAttribute('aria-pressed', moodSel === m);
+    d.innerHTML = '<img src="icons/mood/' + m[4] + '.jpg" alt=""><b>' + m[li] + '</b>';
+    d.onclick = function () { moodSel = m; buildMoods(); document.getElementById('mqBtn').disabled = false; };
     grid.appendChild(d);
   });
 }
@@ -1659,6 +1699,7 @@ var reelCount = 0, reelObs = null;
 
 function moodName(e) {
   var li = LANGIDX[L()];
+  for (var j = 0; j < MOOD12.length; j++) if (MOOD12[j][0] === e) return MOOD12[j][li];
   for (var i = 0; i < ALL.length; i++) if (ALL[i][0] === e) return ALL[i][li];
   return '';
 }
@@ -1667,8 +1708,7 @@ function pickMood(emoji, mname) {
   curMood = emoji;
   var mi = document.querySelector('#moodBtn .mi'); if (mi) mi.textContent = emoji;
   var mtx = document.querySelector('#moodBtn .mt'); if (mtx && mname) mtx.textContent = mname;
-  show('reels');
-  startReels();
+    startReels();
 }
 function openReels() {
   if (!curMood) { var h = loadHist(); curMood = h.length ? h[h.length - 1] : '😎'; startReels(); }
@@ -2084,6 +2124,12 @@ Object.assign(T.hi, { gNewHint: 'नए हैं? Google से आगे ब�
 Object.assign(T.en, { aiAsk: 'Ask anything…', keepSmile: 'Keep smiling', moodChange: 'Change', postsT: 'Posts' });
 Object.assign(T.gu, { aiAsk: 'કંઈ પણ પૂછો…', keepSmile: 'હસતા રહો', moodChange: 'બદલો', postsT: 'પોસ્ટ' });
 Object.assign(T.hi, { aiAsk: 'कुछ भी पूछें…', keepSmile: 'मुस्कुराते रहें', moodChange: 'बदलें', postsT: 'पोस्ट' });
+Object.assign(T.en, { mqTitle: 'How are you feeling today?', mqSub: 'Choose your mood to get a personalized experience ✨', mqBtn: 'Select Mood' });
+Object.assign(T.gu, { mqTitle: 'આજે તમને કેવું લાગે છે?', mqSub: 'તમારા માટે ખાસ અનુભવ માટે mood પસંદ કરો ✨', mqBtn: 'Mood પસંદ કરો' });
+Object.assign(T.hi, { mqTitle: 'आज आप कैसा महसूस कर रहे हैं?', mqSub: 'अपने लिए ख़ास अनुभव पाने को mood चुनें ✨', mqBtn: 'Mood चुनें' });
+Object.assign(T.en, { setFeed: 'Set your feed' });
+Object.assign(T.gu, { setFeed: 'તમારી feed સેટ કરો' });
+Object.assign(T.hi, { setFeed: 'अपनी feed सेट करें' });
 applyAll();
 </script>
 
@@ -4496,6 +4542,9 @@ window.addEventListener('click', function (ev) {
   menus.forEach(function (m) { m.style.display = 'none'; });
   ev.preventDefault(); ev.stopPropagation();
 }, true);
+</script>
+<script>
+document.getElementById('nav').addEventListener('click', function () { closeSheet(); });
 </script>
 </body>
 </html>
